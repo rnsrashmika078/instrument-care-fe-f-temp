@@ -19,7 +19,12 @@ export default memo(function LineChartComponent(props) {
   ];
 
   return (
-    <ChartCard title={props.title ?? "Line Chart"} subtitle={props.subtitle}>
+    <ChartCard
+      title={props.title ?? "Line Chart"}
+      subtitle={props.subtitle}
+      action={props.action}
+      legendNote={props.legendNote}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={props.data ?? monthlyData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} />

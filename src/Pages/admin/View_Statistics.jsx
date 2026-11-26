@@ -16,10 +16,7 @@ export default function View_Statistics() {
 
                 <main className="min-w-0 flex-1 space-y-4 pt-14 md:pt-0">
                     <div className="px-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-orange-500">
-                            Insights
-                        </p>
-                        <h2 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
+                        <h2 className="text-xl font-bold tracking-tight text-gray-900 md:text-2xl">
                             Statistics
                         </h2>
                     </div>

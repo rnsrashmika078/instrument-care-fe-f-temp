@@ -44,6 +44,7 @@ import UserRegistration from "./Pages/Auth/User-Registration";
 import InstituteRegistration from "./Pages/Auth/Institute-Registration";
 import View_Statistics from "./Pages/admin/View_Statistics";
 import Reports from "./Pages/admin/Reports";
+import ChartDetailPage from "./Components/admin/reports/ChartDetailPage";
 
 // 🔹 import ProtectedRoute
 import ProtectedRoute from "./Components/auth/ProtectedRoute";
@@ -72,6 +73,7 @@ const routerBase = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
 export default function App() {
   return (
     <Router basename={routerBase}>
+      <div className="cards-md-radius min-h-screen">
         <ToastContainer
           position="top-right"
           autoClose={3000}
@@ -84,7 +86,7 @@ export default function App() {
           theme="light"
           toastStyle={{ width: "440px" }}
         />
-      <Routes>
+        <Routes>
         {/* ===== Common Routes ===== */}
         {/* <Route path="/" element={<Home />} /> */}
         {/* <Route path="/about" element={<About />} /> */}
@@ -204,6 +206,15 @@ export default function App() {
           }
         />
 
+        <Route
+          path="/statistics/detail/:slug"
+          element={
+            <ProtectedRoute allow={[1, 2, 3, 4, 5, 6, 7, 8, 9]}>
+              <ChartDetailPage />
+            </ProtectedRoute>
+          }
+        />
+
         {/* ===== Technician Routes (role: 10) ===== */}
         <Route
           path="/tech/dashboard"
@@ -264,7 +275,7 @@ export default function App() {
 
         {/* ===== User Routes (role: 8) ===== */}
         <Route
-          path="/user/dashboard"
+          path="/technicians"
           element={
             <ProtectedRoute allow={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}>
               <User_Dashboard />
@@ -272,7 +283,19 @@ export default function App() {
           }
         />
         <Route
+          path="/user/dashboard"
+          element={<Navigate to="/technicians" replace />}
+        />
+        <Route
           path="/user/view-profile/:id"
+          element={
+            <ProtectedRoute allow={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}>
+              <ViewProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/user/view-profile/:id/:section"
           element={
             <ProtectedRoute allow={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}>
               <ViewProfile />
@@ -309,7 +332,8 @@ export default function App() {
 
         <Route path="/" element={<Navigate to="/auth/login" replace />} />
         <Route path="*" element={<Navigate to="/auth/login" replace />} />
-      </Routes>
+        </Routes>
+      </div>
     </Router>
   );
 }

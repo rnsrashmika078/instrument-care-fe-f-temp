@@ -18,7 +18,12 @@ export default memo(function BarChartComponent(props) {
   const truncateAt = props.xAxisTruncateAt ?? 14;
 
   return (
-    <ChartCard title={props.title ?? "Bar Chart"} subtitle={props.subtitle}>
+    <ChartCard
+      title={props.title ?? "Bar Chart"}
+      subtitle={props.subtitle}
+      action={props.action}
+      legendNote={props.legendNote}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={props.data ?? monthlyData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} />

@@ -1,33 +1,58 @@
 import React, { useState, useEffect } from "react";
 import { Menu, X, ChevronDown, LayoutDashboard, Home, LogOut, ClipboardList, Wrench } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import NationalLogo from "../../assets/images/national-logo.jpg";
 import NsfLogo from "../../assets/images/NSF-Logo.jpg";
 import profileImage from "../../assets/images/profile-image.jpeg";
-import { useNavigate } from "react-router-dom";
 import { doFullLogout } from "../auth/Logout";
 import { assetUrl } from "../utils/api";
 import { HOME_BASE, API_BASE } from "../../config";
 
-// Shared button treatments so every action in the bar reads the same way:
-// one solid primary, one neutral outline, one quiet text button.
-const primaryBtn =
-  "inline-flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-700 font-poppins whitespace-nowrap";
 const outlineBtn =
   "inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 font-poppins whitespace-nowrap";
+const techViewBtn =
+  "inline-flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100 hover:text-orange-800 font-poppins whitespace-nowrap";
 const menuLink =
   "flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900";
+const navItem = (active) =>
+  `inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition font-poppins whitespace-nowrap ${
+    active
+      ? "bg-white text-orange-600 shadow-sm"
+      : "text-gray-600 hover:bg-white/70 hover:text-gray-900"
+  }`;
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const isTechnician = Number(sessionStorage.getItem("role")) === 10;
+  const onMyRequestPage = location.pathname.startsWith("/user/my-request");
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
   const [userPicture, setUserPicture] = useState("");
+
+  const closeMenus = () => {
+    setUserOpen(false);
+    setMenuOpen(false);
+  };
+
+  const navLinks = [
+    {
+      to: "/technicians",
+      label: "Home",
+      title: "Go to home",
+      active: location.pathname === "/technicians",
+    },
+    {
+      to: "/user/my-request",
+      label: "My Request",
+      title: "View my service requests",
+      active: onMyRequestPage,
+    },
+  ];
 
   useEffect(() => {
     const userId = sessionStorage.getItem("user_id");
@@ -71,9 +96,10 @@ export default function Navbar() {
           {/* Left: brand */}
           <button
             type="button"
-            onClick={() => navigate("/user/dashboard")}
+            onClick={() => navigate("/technicians")}
             className="flex flex-shrink-0 items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
-            aria-label="Go to dashboard"
+            aria-label="Go to home"
+            title="Go to home"
           >
             <img src={NationalLogo} alt="National Logo" className="h-10 w-auto sm:h-12" />
             <img src={NsfLogo} alt="NSF Logo" className="h-8 w-auto sm:h-10" />
@@ -82,23 +108,33 @@ export default function Navbar() {
             </span>
           </button>
 
+          {/* Centre: primary navigation */}
+          <div className="hidden flex-1 justify-center md:flex">
+            <div className="flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 p-1">
+              {navLinks.map(({ to, label, title, active }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={closeMenus}
+                  title={title}
+                  aria-current={active ? "page" : undefined}
+                  className={navItem(active)}
+                >
+                  {to === "/technicians" ? <Home className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
           {/* Right: desktop actions */}
           <div className="hidden md:flex md:items-center md:gap-3">
-            <Link
-              to="/user/my-request"
-              onClick={() => setUserOpen(false)}
-              className={primaryBtn}
-            >
-              <ClipboardList className="h-4 w-4" />
-              My Request
-            </Link>
-
-            {/* Switch back to technician view (only for technician accounts) */}
             {isTechnician && (
               <button
                 type="button"
                 onClick={() => navigate("/tech/dashboard")}
-                className={outlineBtn}
+                title="Switch to technician view"
+                className={techViewBtn}
               >
                 <Wrench className="h-4 w-4" />
                 Tech View
@@ -112,6 +148,7 @@ export default function Navbar() {
                 onClick={() => setUserOpen(!userOpen)}
                 aria-expanded={userOpen}
                 aria-haspopup="menu"
+                title="Open account menu"
                 className="flex max-w-[220px] items-center gap-2 rounded-full border border-gray-300 py-1 pl-1 pr-3 transition hover:bg-gray-50"
               >
                 <img
@@ -148,6 +185,7 @@ export default function Navbar() {
                     <a
                       href={`${HOME_BASE}/home`}
                       onClick={() => setUserOpen(false)}
+                      title="Open NID home site"
                       className={menuLink}
                     >
                       <Home className="h-4 w-4 text-gray-400" />
@@ -158,6 +196,7 @@ export default function Navbar() {
                       <a
                         href={`${HOME_BASE}/dashboard`}
                         onClick={() => setUserOpen(false)}
+                        title="Open NID dashboard"
                         className={menuLink}
                       >
                         <LayoutDashboard className="h-4 w-4 text-gray-400" />
@@ -170,6 +209,7 @@ export default function Navbar() {
                     <button
                       type="button"
                       onClick={handleLogout}
+                      title="Log out"
                       className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
                     >
                       <LogOut className="h-4 w-4" />
@@ -194,6 +234,7 @@ export default function Navbar() {
               className="rounded-lg border border-gray-300 p-2 text-gray-700 transition hover:bg-gray-50"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
+              title={menuOpen ? "Close menu" : "Open menu"}
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -220,18 +261,24 @@ export default function Navbar() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Link
-                to="/user/my-request"
-                onClick={() => setMenuOpen(false)}
-                className={primaryBtn + " justify-center"}
-              >
-                <ClipboardList className="h-4 w-4" />
-                My Request
-              </Link>
+              {navLinks.map(({ to, label, title, active }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={closeMenus}
+                  title={title}
+                  aria-current={active ? "page" : undefined}
+                  className={navItem(active) + " justify-center"}
+                >
+                  {to === "/technicians" ? <Home className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
+                  {label}
+                </Link>
+              ))}
 
               <a
                 href={`${HOME_BASE}/home`}
-                onClick={() => setMenuOpen(false)}
+                onClick={closeMenus}
+                title="Open NID home site"
                 className={outlineBtn + " justify-center"}
               >
                 <Home className="h-4 w-4" />
@@ -241,7 +288,8 @@ export default function Navbar() {
               {!isTechnician && (
                 <a
                   href={`${HOME_BASE}/dashboard`}
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeMenus}
+                  title="Open NID dashboard"
                   className={outlineBtn + " justify-center"}
                 >
                   <LayoutDashboard className="h-4 w-4" />
@@ -254,9 +302,10 @@ export default function Navbar() {
                   type="button"
                   onClick={() => {
                     navigate("/tech/dashboard");
-                    setMenuOpen(false);
+                    closeMenus();
                   }}
-                  className={outlineBtn + " justify-center"}
+                  title="Switch to technician view"
+                  className={techViewBtn + " justify-center"}
                 >
                   <Wrench className="h-4 w-4" />
                   Tech View
@@ -267,8 +316,9 @@ export default function Navbar() {
                 type="button"
                 onClick={() => {
                   handleLogout();
-                  setMenuOpen(false);
+                  closeMenus();
                 }}
+                title="Log out"
                 className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 font-poppins"
               >
                 <LogOut className="h-4 w-4" />

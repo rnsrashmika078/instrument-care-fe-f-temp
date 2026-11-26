@@ -173,20 +173,24 @@ export default function TechniciansCard() {
                   </p>
                 )}
 
-                <dl className="mt-3 space-y-2 border-t border-gray-100 pt-3 text-xs text-gray-600 sm:mt-4 sm:pt-4 sm:text-sm">
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-50 text-orange-600">
+                <dl className="mt-3 space-y-3 border-t border-gray-100 pt-3 text-xs text-gray-600 sm:mt-4 sm:pt-4 sm:text-sm">
+                  <div className="flex items-start justify-center gap-2">
+                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-50 text-orange-600">
                       <Home className="h-3.5 w-3.5" />
                     </span>
-                    <dd className="min-w-0 truncate">
-                      {tech.institute_name || "-"}
+                    <dd className="min-w-0 break-words text-left">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-gray-400">Institute</span>
+                      <span className="font-medium text-gray-800">{tech.institute_name || "-"}</span>
                     </dd>
                   </div>
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-50 text-orange-600">
+                  <div className="flex items-start justify-center gap-2 rounded-xl border border-orange-100 bg-orange-50/60 p-2.5">
+                    <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-white">
                       <Microscope className="h-3.5 w-3.5" />
                     </span>
-                    <dd className="min-w-0 truncate">{tech.instruments || "-"}</dd>
+                    <dd className="min-w-0 break-words text-left">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-orange-600">Expertise / Instruments</span>
+                      <span className="font-semibold text-gray-900">{tech.instruments || "-"}</span>
+                    </dd>
                   </div>
                 </dl>
 

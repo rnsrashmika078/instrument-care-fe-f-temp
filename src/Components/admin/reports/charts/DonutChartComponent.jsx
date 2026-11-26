@@ -14,7 +14,12 @@ export default memo(function DonutChartComponent(props) {
   const data = props.data ?? pieData;
 
   return (
-    <ChartCard title={props.title ?? "Donut Chart"} subtitle={props.subtitle}>
+    <ChartCard
+      title={props.title ?? "Donut Chart"}
+      subtitle={props.subtitle}
+      action={props.action}
+      legendNote={props.legendNote}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie

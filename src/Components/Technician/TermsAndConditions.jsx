@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import { API_BASE } from "../../config";
 import { toast } from "react-toastify";
+import { SectionCard, SectionEmpty } from "../admin/TableUI";
 
 const TERMS = [
     {
@@ -17,21 +18,33 @@ const TERMS = [
     },
 ];
 
+const TERM_KEY_ALIASES = {
+    nid_term_1: ["nid_term_1", "term_1"],
+    nid_term_2: ["nid_term_2", "term_2"],
+    nid_term_3: ["nid_term_3", "term_3"],
+};
+
+const canonicalTermKey = (key) =>
+    Object.keys(TERM_KEY_ALIASES).find((canonical) =>
+        TERM_KEY_ALIASES[canonical].includes(key),
+    ) || null;
+
 const TermsAndConditions = forwardRef(function TermsAndConditions(
-  { userId: userIdProp, sectionId = "profile-terms" },
+  { userId: userIdProp, technicianId, sectionId = "profile-terms", readOnly = false },
   ref,
 ) {
     const userId = userIdProp || sessionStorage.getItem("user_id");
     const token = sessionStorage.getItem("token");
 
-    const [tech_id, setTechId] = useState(null);
+    const [tech_id, setTechId] = useState(technicianId || null);
     const [checkedKeys, setCheckedKeys] = useState([]);
-    
+    const [termRows, setTermRows] = useState([]);
+
     const [sectionErrors, setSectionErrors] = useState([]);
 
     useEffect(() => {
-        fetchTechnicianID();
-    }, []);
+        if (!technicianId) fetchTechnicianID();
+    }, [technicianId]);
 
     const fetchTechnicianID = async () => {
         const res = await fetch(`${API_BASE}/tech/profile/${userId}`, {
@@ -59,10 +72,13 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
                 },
             });
             const data = await res.json();
-            const accepted = (data.data || [])
+            const rows = Array.isArray(data.data) ? data.data : [];
+            const accepted = rows
                 .filter((t) => t.accepted == 1)
-                .map((t) => t.term_key);
+                .map((t) => canonicalTermKey(t.term_key))
+                .filter(Boolean);
 
+            setTermRows(rows);
             setCheckedKeys((prev) =>
                 [...new Set([...prev, ...accepted])],
             );
@@ -160,6 +176,70 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
         submit: handleSave,
         completion,
     }));
+
+    if (readOnly) {
+        const storedByKey = new Map(
+            termRows
+                .map((row) => [canonicalTermKey(row.term_key), row])
+                .filter(([key]) => key),
+        );
+
+        const rows = TERMS.map((term) => {
+            const stored = storedByKey.get(term.key);
+            return {
+                term_key: term.key,
+                term_text: term.text,
+                accepted: stored
+                    ? stored.accepted == 1
+                        ? 1
+                        : 0
+                    : checkedKeys.includes(term.key)
+                        ? 1
+                        : 0,
+            };
+        });
+
+        return (
+            <SectionCard id={sectionId} title="Terms and Conditions">
+                {rows.length > 0 ? (
+                    <div className="space-y-3">
+                        {rows.map((term, i) => {
+                            const accepted = term.accepted == 1;
+                            return (
+                                <div
+                                    key={term.term_key || i}
+                                    className="flex items-start gap-3 rounded-lg border border-gray-200 p-4"
+                                >
+                                    <span
+                                        className={`mt-0.5 inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                                            accepted
+                                                ? "bg-emerald-50 text-emerald-700"
+                                                : "bg-gray-100 text-gray-500"
+                                        }`}
+                                    >
+                                        {accepted ? "✓" : "—"}
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-sm text-gray-700">
+                                            {term.term_text || "—"}
+                                        </p>
+                                        <p className={`mt-1 text-[11px] font-semibold ${accepted ? "text-emerald-700" : "text-gray-500"}`}>
+                                            {accepted ? "Accepted" : "Not accepted"}
+                                        </p>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <SectionEmpty
+                        title="No terms and conditions"
+                        message="No terms and conditions are available for this technician."
+                    />
+                )}
+            </SectionCard>
+        );
+    }
 
     return (
         <div id={sectionId} className="bg-white shadow-md rounded-2xl p-6 space-y-4 border-2 border-gray-200">

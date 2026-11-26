@@ -1,4 +1,5 @@
 import { Inbox } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { ChartEmptyState } from "../ChartStates";
 import ChartCard from "./charts/ChartCard";
 import AreaChartComponent from "./charts/AreaChartComponent";
@@ -59,21 +60,66 @@ function EmptyChart({ title, message }) {
   );
 }
 
+function ChartExploreButton({
+  slug,
+  title,
+  kind,
+  data,
+  subtitle,
+  valueKey,
+  filters,
+}) {
+  const navigate = useNavigate();
+
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        navigate(`/statistics/detail/${slug}`, {
+          state: {
+            detail: {
+              slug,
+              title,
+              kind,
+              data,
+              subtitle,
+              valueKey,
+            },
+            filters,
+          },
+        })
+      }
+      className="rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-[11px] font-semibold text-orange-700 transition hover:bg-orange-100"
+    >
+      View all
+    </button>
+  );
+}
+
 export default function ReportCharts({
   report,
-  impressionSubtitle = "Top 10 instruments by impression count",
-  technicianImpressionSubtitle = "Top 10 technicians by impression count",
+  filters,
+  viewsSubtitle = "Top 10 instruments by view count",
+  technicianViewsSubtitle = "Top 10 technicians by view count",
 }) {
   const instrumentsByInstitute = toSeries(report?.instruments_by_institute);
   const instrumentsByType = toPieSeries(report?.instruments_by_type);
-  const instrumentsByImpression = toBarSeries(report?.instruments_by_impression);
-  const techniciansByImpression = toBarSeries(
+  const instrumentsByViews = toBarSeries(report?.instruments_by_impression);
+  const techniciansByViews = toBarSeries(
     report?.technicians_by_impression,
   );
   const instrumentsByCondition = toPieSeries(
     report?.instruments_by_condition,
   );
-  const instrumentsByFaculty = toSeries(report?.instruments_by_faculty);
+  const instrumentsByFaculty = toSeries(report?.instruments_by_faculty).filter(
+    (row) => {
+      const label = String(row.label ?? "").trim().toLowerCase();
+      return label !== "unassigned" && label !== "not assigned" && label !== "no faculty" && label !== "faculty not assigned";
+    },
+  );
+  const instrumentsByDepartment = toSeries(
+    report?.instruments_by_department ?? report?.instruments_by_laboratory,
+  );
   const instrumentsByYear = toSeries(report?.instruments_by_year);
   const serviceRequestsByStatus = toPieSeries(
     report?.service_requests_by_status,
@@ -88,6 +134,10 @@ export default function ReportCharts({
     report?.technicians_by_institute,
   );
 
+  const ChartExplore = (props) => (
+    <ChartExploreButton {...props} filters={filters} />
+  );
+
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
       {hasRows(instrumentsByInstitute) ? (
@@ -95,6 +145,16 @@ export default function ReportCharts({
           title="Instruments by Institution"
           subtitle="Top 10 institutions by registered instruments"
           data={instrumentsByInstitute}
+          action={
+            <ChartExplore
+              slug="instruments-by-institution"
+              title="Instruments by Institution"
+              kind="bar"
+              data={instrumentsByInstitute}
+              subtitle="Top institutions by registered instruments"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           xAxisAngle={-90}
           xAxisHeight={92}
@@ -121,6 +181,16 @@ export default function ReportCharts({
           title="Instrument By Testing Services"
           subtitle="Popular testing services across registered instruments"
           data={instrumentsByType}
+          action={
+            <ChartExplore
+              slug="instrument-testing-services"
+              title="Instrument By Testing Services"
+              kind="donut"
+              data={instrumentsByType}
+              subtitle="Popular testing services across registered instruments"
+              valueKey="value"
+            />
+          }
         />
       ) : (
         <EmptyChart
@@ -134,6 +204,16 @@ export default function ReportCharts({
           title="Instruments by Manufacture Year"
           subtitle="Age profile of registered instruments"
           data={instrumentsByYear}
+          action={
+            <ChartExplore
+              slug="instruments-by-manufacture-year"
+              title="Instruments by Manufacture Year"
+              kind="area"
+              data={instrumentsByYear}
+              subtitle="Age profile of registered instruments"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           keys={[
             {
@@ -156,6 +236,16 @@ export default function ReportCharts({
           title="Service Requests by Status"
           subtitle="Current status split across all requests"
           data={serviceRequestsByStatus}
+          action={
+            <ChartExplore
+              slug="service-requests-by-status"
+              title="Service Requests by Status"
+              kind="pie"
+              data={serviceRequestsByStatus}
+              subtitle="Current status split across all requests"
+              valueKey="value"
+            />
+          }
         />
       ) : (
         <EmptyChart
@@ -169,6 +259,16 @@ export default function ReportCharts({
           title="Service Requests Trend"
           subtitle="Requests received over the last 12 months"
           data={serviceRequestsMonthly}
+          action={
+            <ChartExplore
+              slug="service-requests-trend"
+              title="Service Requests Trend"
+              kind="line"
+              data={serviceRequestsMonthly}
+              subtitle="Requests received over the last 12 months"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           keys={[
             {
@@ -189,7 +289,18 @@ export default function ReportCharts({
         <BarChartComponent
           title="Technicians by Institution"
           subtitle="Top 10 institutions with registered technicians"
+          legendNote="Note: 'Unassigned' means technicians not linked to an institution yet."
           data={techniciansByInstitute}
+          action={
+            <ChartExplore
+              slug="technicians-by-institution"
+              title="Technicians by Institution"
+              kind="bar"
+              data={techniciansByInstitute}
+              subtitle="Top institutions with registered technicians"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           keys={[
             {
@@ -210,7 +321,18 @@ export default function ReportCharts({
         <BarChartComponent
           title="Instruments by Faculty"
           subtitle="Top 10 faculties by registered instruments"
+          legendNote="Note: 'Unassigned' means instruments not linked to a faculty yet."
           data={instrumentsByFaculty}
+          action={
+            <ChartExplore
+              slug="instruments-by-faculty"
+              title="Instruments by Faculty"
+              kind="bar"
+              data={instrumentsByFaculty}
+              subtitle="Top faculties by registered instruments"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           xAxisAngle={-90}
           xAxisHeight={110}
@@ -230,11 +352,55 @@ export default function ReportCharts({
         />
       )}
 
+      {hasRows(instrumentsByDepartment) ? (
+        <BarChartComponent
+          title="Instruments by Department"
+          subtitle="Top departments by registered instruments"
+          data={instrumentsByDepartment}
+          action={
+            <ChartExplore
+              slug="instruments-by-department"
+              title="Instruments by Department"
+              kind="bar"
+              data={instrumentsByDepartment}
+              subtitle="Top departments by registered instruments"
+              valueKey="value"
+            />
+          }
+          XAxisDataKey="label"
+          xAxisAngle={-90}
+          xAxisHeight={110}
+          xAxisTruncateAt={24}
+          keys={[
+            {
+              dataKey: "value",
+              name: "Instruments",
+              fillColor: "#8b5cf6",
+            },
+          ]}
+        />
+      ) : (
+        <EmptyChart
+          title="Instruments by Department"
+          message="Assign departments to instruments to populate this chart."
+        />
+      )}
+
       {hasRows(instrumentsByCondition) ? (
         <DonutChartComponent
           title="Instruments by Condition"
           subtitle="Working condition of registered instruments"
           data={instrumentsByCondition}
+          action={
+            <ChartExplore
+              slug="instruments-by-condition"
+              title="Instruments by Condition"
+              kind="donut"
+              data={instrumentsByCondition}
+              subtitle="Working condition of registered instruments"
+              valueKey="value"
+            />
+          }
         />
       ) : (
         <EmptyChart
@@ -243,11 +409,21 @@ export default function ReportCharts({
         />
       )}
 
-      {hasRows(instrumentsByImpression) ? (
+      {hasRows(instrumentsByViews) ? (
         <BarChartComponent
-          title="Instruments by Impression"
-          subtitle={impressionSubtitle}
-          data={instrumentsByImpression}
+          title="Instruments by Views"
+          subtitle={viewsSubtitle}
+          data={instrumentsByViews}
+          action={
+            <ChartExplore
+              slug="instruments-by-views"
+              title="Instruments by Views"
+              kind="bar"
+              data={instrumentsByViews}
+              subtitle="Top instruments by views"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           xAxisAngle={-90}
           xAxisHeight={92}
@@ -257,23 +433,33 @@ export default function ReportCharts({
           keys={[
             {
               dataKey: "value",
-              name: "Impressions",
+              name: "Views",
               fillColor: "#636e72",
             },
           ]}
         />
       ) : (
         <EmptyChart
-          title="Instruments by Impression"
-          message="Register instruments to see impression distribution."
+          title="Instruments by Views"
+          message="Register instruments to see view distribution."
         />
       )}
 
-      {hasRows(techniciansByImpression) ? (
+      {hasRows(techniciansByViews) ? (
         <BarChartComponent
-          title="Technicians by Impression"
-          subtitle={technicianImpressionSubtitle}
-          data={techniciansByImpression}
+          title="Technicians by Views"
+          subtitle={technicianViewsSubtitle}
+          data={techniciansByViews}
+          action={
+            <ChartExplore
+              slug="technicians-by-views"
+              title="Technicians by Views"
+              kind="bar"
+              data={techniciansByViews}
+              subtitle="Top technicians by views"
+              valueKey="value"
+            />
+          }
           XAxisDataKey="label"
           xAxisAngle={-90}
           xAxisHeight={92}
@@ -283,14 +469,14 @@ export default function ReportCharts({
           keys={[
             {
               dataKey: "value",
-              name: "Impressions",
+              name: "Views",
               fillColor: "#0ea5e9",
             },
           ]}
         />
       ) : (
         <EmptyChart
-          title="Technicians by Impression"
+          title="Technicians by Views"
           message="Technician profile views will appear here once tracked."
         />
       )}

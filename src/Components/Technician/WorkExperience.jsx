@@ -1,13 +1,14 @@
 import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import { API_BASE } from "../../config";
 import { toast } from "react-toastify";
+import { SectionCard, SectionEmpty } from "../admin/TableUI";
 
 const WorkExperience = forwardRef(function WorkExperience(
-  { userId: userIdProp, sectionId = "profile-work", readOnly = false },
+  { userId: userIdProp, technicianId, sectionId = "profile-work", readOnly = false },
   ref,
 ) {
     const userId = userIdProp || sessionStorage.getItem("user_id");
-    const [tech_id, setTechId] = useState(null);
+    const [tech_id, setTechId] = useState(technicianId || null);
 
     const [oldExperience, setOldExperience] = useState([]);
 
@@ -33,8 +34,8 @@ const WorkExperience = forwardRef(function WorkExperience(
     const token = sessionStorage.getItem("token");
 
     useEffect(() => {
-        fetchTechnicianID();
-    }, []);
+        if (!technicianId) fetchTechnicianID();
+    }, [technicianId]);
 
     const fetchTechnicianID = async () => {
         const res = await fetch(`${API_BASE}/tech/profile/${userId}`,
@@ -205,33 +206,6 @@ const WorkExperience = forwardRef(function WorkExperience(
         }));
     };
 
-    const saveEdit = async () => {
-        const org = editForm.organization_name.trim();
-        const pos = editForm.position_title.trim();
-
-        if (!org || !pos || !editForm.start_date) {
-            toast.error("Please fill Organization, Position and Start Date (leave End Date blank if this is your current job)");
-            return;
-        }
-
-        const ok = await persist({
-            update_work_experience: [
-                {
-                    id: editingId,
-                    organization_name: org,
-                    position_title: pos,
-                    start_date: editForm.start_date,
-                    end_date: editForm.end_date,
-                },
-            ],
-        });
-
-        if (ok) {
-            cancelEdit();
-            toast.success("Employment updated");
-        }
-    };
-
     const removeEntry = async (id) => {
         if (!window.confirm("Remove this employment entry?")) return;
 
@@ -278,10 +252,43 @@ const WorkExperience = forwardRef(function WorkExperience(
         completion,
     }));
 
+    if (readOnly) {
+        return (
+            <SectionCard id={sectionId} title="Past Employment">
+                {oldExperience.length === 0 ? (
+                    <SectionEmpty
+                        title="No past employment"
+                        message="No past employment records have been added yet."
+                    />
+                ) : (
+                    <div className="space-y-3">
+                        {oldExperience.map((exp) => (
+                            <div
+                                key={exp.id}
+                                className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-gray-300"
+                            >
+                                <p className="text-sm font-semibold text-gray-900">
+                                    {exp.organization_name || "—"}
+                                </p>
+                                <p className="mt-1 text-sm text-gray-600">
+                                    {exp.position_title || "—"}
+                                </p>
+                                <p className="mt-1 text-xs text-gray-500">
+                                    {exp.years_of_experience ?? "—"} years experience (
+                                    {exp.start_date || "—"} to {exp.end_date || "Present"})
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </SectionCard>
+        );
+    }
+
     const inputCls = "input";
 
     return (
-        <div id={sectionId} className="bg-white shadow-md rounded-2xl p-6 space-y-4 border-2 border-gray-200">
+        <div id={sectionId} className="scroll-mt-24 bg-white shadow-md rounded-2xl p-6 space-y-4 border-2 border-gray-200">
             <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
                 <h3 className="text-lg font-semibold text-gray-800">Past Employment</h3>
                 {sectionErrors.length > 0 && (

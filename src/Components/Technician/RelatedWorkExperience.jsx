@@ -3,7 +3,16 @@ import { API_BASE } from "../../config";
 import { toast } from "react-toastify";
 import { formatPhone } from "../utils/phone";
 import { fileNameFromPath } from "../utils/format";
+import { assetUrl } from "../utils/api";
 import SelectedFileChip from "./SelectedFileChip";
+import {
+  SectionCard,
+  SectionEmpty,
+  TableScroll,
+  Td,
+  Th,
+  Tr,
+} from "../admin/TableUI";
 
 const SERVICE_TYPES = [
     "Instrument Installation",
@@ -52,13 +61,13 @@ const appendEntry = (formData, prefix, data) => {
 };
 
 const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
-  { userId: userIdProp, sectionId = "profile-related" },
+  { userId: userIdProp, technicianId, sectionId = "profile-related", readOnly = false },
   ref,
 ) {
     const userId = userIdProp || sessionStorage.getItem("user_id");
     const token = sessionStorage.getItem("token");
 
-    const [tech_id, setTechId] = useState(null);
+    const [tech_id, setTechId] = useState(technicianId || null);
 
     const [oldEntries, setOldEntries] = useState([]);
     const [editingId, setEditingId] = useState(null);
@@ -72,8 +81,8 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
     const [modalForm, setModalForm] = useState(emptyEntry());
 
     useEffect(() => {
-        fetchTechnicianID();
-    }, []);
+        if (!technicianId) fetchTechnicianID();
+    }, [technicianId]);
 
     const fetchTechnicianID = async () => {
         const res = await fetch(`${API_BASE}/tech/profile/${userId}`, {
@@ -361,6 +370,75 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
         submit: handleUpdate,
         completion,
     }));
+
+    if (readOnly) {
+        return (
+            <SectionCard id={sectionId} title="Related Work Experience">
+                {oldEntries.length === 0 ? (
+                    <SectionEmpty
+                        title="No related work experience"
+                        message="No related work experience has been added yet."
+                    />
+                ) : (
+                    <TableScroll maxHeight="max-h-[420px]">
+                        <thead>
+                            <tr>
+                                <Th>Service Type</Th>
+                                <Th>Client</Th>
+                                <Th>Contact</Th>
+                                <Th>Completed</Th>
+                                <Th>Proof</Th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {oldEntries.map((entry, i) => {
+                                const proofUrl = entry.proof_document
+                                    ? assetUrl(entry.proof_document)
+                                    : null;
+
+                                return (
+                                    <Tr key={entry.id || i}>
+                                        <Td>{entry.service_type || "—"}</Td>
+                                        <Td>
+                                            <span className="block font-medium text-gray-900">
+                                                {entry.client_name || "—"}
+                                            </span>
+                                            <span className="block text-xs text-gray-500">
+                                                {entry.client_email || "—"}
+                                            </span>
+                                        </Td>
+                                        <Td>{formatPhone(entry.client_contact) || "—"}</Td>
+                                        <Td>
+                                            {entry.service_completion_month_year || "—"}
+                                            {entry.proof_document_title ? (
+                                                <span className="mt-1 block text-xs text-gray-500">
+                                                    {entry.proof_document_title}
+                                                </span>
+                                            ) : null}
+                                        </Td>
+                                        <Td>
+                                            {proofUrl ? (
+                                                <a
+                                                    href={proofUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-sm font-medium text-blue-600 hover:underline"
+                                                >
+                                                    View proof
+                                                </a>
+                                            ) : (
+                                                "—"
+                                            )}
+                                        </Td>
+                                    </Tr>
+                                );
+                            })}
+                        </tbody>
+                    </TableScroll>
+                )}
+            </SectionCard>
+        );
+    }
 
     const inputCls = "input";
 

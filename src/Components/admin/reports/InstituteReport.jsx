@@ -12,12 +12,29 @@ import { API_BASE } from "../../../config";
 import InstituteOverviewCards from "./InstituteOverviewCards";
 import InstituteReportCharts from "./InstituteReportCharts";
 import InstrumentCategoryTable from "./InstrumentCategoryTable";
+import InstrumentsByViewsTable from "./InstrumentsByViewsTable";
+import TechniciansByViewsTable from "./TechniciansByViewsTable";
 import ReportDataTable from "./ReportDataTable";
 import ReportFilterSidebar from "./ReportFilterSidebar";
 import ServiceRequestStatusModal from "./ServiceRequestStatusModal";
 import TechnicianStatsSection from "./TechnicianStatsSection";
 import { StatusBadge } from "./reportHelpers";
-import { formatDateTime, getPresetRange } from "./reportUtils";
+import ReportExportButtons from "./ReportExportButtons";
+import { buildInstituteExport } from "./reportExportData";
+import {
+  exportCsv,
+  exportExcel,
+  exportJson,
+  exportPdf,
+  slugify,
+  timestampSuffix,
+} from "./reportExport";
+import {
+  formatDateRange,
+  formatDateTime,
+  getPresetRange,
+  stripHtml,
+} from "./reportUtils";
 
 const emptySpecificFilters = {
   types: [],
@@ -124,6 +141,7 @@ export default function InstituteReport({
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState("");
   const [error, setError] = useState("");
   const [filters, setFilters] = useState(emptySpecificFilters);
   const [datePreset, setDatePreset] = useState("all");
@@ -302,46 +320,40 @@ export default function InstituteReport({
     }));
   }, []);
 
-  const handleExportInstituteReport = useCallback(
-    async (id) => {
-      setLoading(true);
+  const handleExport = useCallback(
+    async (format) => {
+      if (!data) return;
+
+      setExporting(format);
       setError("");
+
       try {
-        const query = buildFilterQuery(filters);
-        const response = await fetchWithAuth(
-          `${API_BASE}/admin/reports/institute/${id}${query ? `?${query}` : ""}`,
-          {
-            method: "GET",
-            headers: { Accept: "application/json" },
-          },
-        );
+        const stamp = timestampSuffix();
+        const base = `${slugify(
+          data?.institute?.name,
+          `institution-${selectedId}`,
+        )}-${stamp}`;
+        const payload = buildInstituteExport(data, {
+          dateLabel: formatDateRange(filters.date_from, filters.date_to),
+        });
 
-        if (!response) return;
-
-        if (!response.ok) {
-          throw new Error(`Export request failed (${response.status})`);
+        if (format === "json") {
+          exportJson(data, `${base}.json`);
+        } else if (format === "csv") {
+          exportCsv(payload, `${base}.csv`);
+        } else if (format === "excel") {
+          await exportExcel(payload, `${base}.xlsx`);
+        } else if (format === "pdf") {
+          await exportPdf(payload, `${base}.pdf`);
         }
-
-        const json = await response.json();
-        
-        // Trigger download
-        const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json" });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `institute_report_${id}.json`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
       } catch (err) {
         console.error("Failed to export institute report:", err);
         setError("Export failed. Please try again.");
       } finally {
-        setLoading(false);
+        setExporting("");
       }
     },
-    [filters],
+    [data, filters.date_from, filters.date_to, selectedId],
   );
 
   const sidebarSelected = {
@@ -350,6 +362,7 @@ export default function InstituteReport({
   };
 
   const institute = data?.institute;
+  const instituteDescription = stripHtml(institute?.description);
   const overview = data?.overview ?? {};
   const selectedStatus = selectedStatusKey
     ? statusRequestMap[selectedStatusKey]
@@ -450,17 +463,12 @@ export default function InstituteReport({
       ) : null}
 
       {loading || !selectedId ? null : (
-        <div className="flex items-center gap-3 mt-4">
-          <button
-            type="button"
-            onClick={() => handleExportInstituteReport(selectedId)}
-            className="inline-flex items-center gap-2 rounded-xl border border-green-500 bg-green-100 px-4 py-2 text-sm font-semibold text-green-800 transition hover:bg-green-200"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" fill="none">
-              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15l3-3L9 6l-3 3z" />
-            </svg>
-            Export All
-          </button>
+        <div className="mt-4">
+          <ReportExportButtons
+            onExport={handleExport}
+            disabled={!data}
+            busyFormat={exporting}
+          />
         </div>
       )}
 
@@ -519,9 +527,9 @@ export default function InstituteReport({
                     ) : null}
                   </div>
 
-                  {institute.description ? (
+                  {instituteDescription ? (
                     <p className="mt-3 max-w-3xl text-sm leading-relaxed text-gray-500">
-                      {institute.description}
+                      {instituteDescription}
                     </p>
                   ) : null}
                 </div>
@@ -554,6 +562,17 @@ export default function InstituteReport({
             rows={data?.instruments_by_type}
             subtitle="Popular testing services in this institution"
           />
+
+          <div className="grid grid-cols-1 gap-5">
+            <InstrumentsByViewsTable
+              rows={data?.instruments_by_impression}
+              subtitle="Top instruments by views in this institution"
+            />
+            <TechniciansByViewsTable
+              rows={data?.technicians_by_impression}
+              subtitle="Top technicians by views in this institution"
+            />
+          </div>
 
 <ReportDataTable
               title="Instruments"
@@ -603,16 +622,27 @@ export default function InstituteReport({
             />
 
           <div className="grid grid-cols-1 gap-5">
-            <ReportDataTable
-              title="Faculties"
-              subtitle={`${data?.faculties?.length ?? 0} faculty/faculties`}
-              columns={facultyColumns}
-              rows={data?.faculties}
-              searchable
-              searchPlaceholder="Search faculties"
-              emptyMessage="No faculties are registered under this institution."
-              showPagination
-            />
+            {Array.isArray(data?.faculties) && data.faculties.length > 0 ? (
+              <ReportDataTable
+                title="Faculties"
+                subtitle={`${data?.faculties?.length ?? 0} faculty/faculties`}
+                columns={facultyColumns}
+                rows={data?.faculties}
+                searchable
+                searchPlaceholder="Search faculties"
+                emptyMessage="No faculties are registered under this institution."
+                showPagination
+              />
+            ) : (
+              <section className="rounded-[1.5rem] border border-gray-200 bg-white">
+                <div className="border-b border-gray-200 p-4 md:p-5">
+                  <h2 className="text-lg font-bold text-gray-900">Faculties</h2>
+                </div>
+                <div className="px-6 py-10 text-center text-sm text-gray-500">
+                  This institution has no registered faculties.
+                </div>
+              </section>
+            )}
 
             <ReportDataTable
               title="Departments"

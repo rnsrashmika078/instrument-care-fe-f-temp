@@ -44,6 +44,20 @@ export function getPresetRange(preset) {
   }
 }
 
+export function stripHtml(value) {
+  if (value === null || value === undefined) {
+    return "";
+  }
+
+  const withoutTags = String(value).replace(/<[^>]*>/g, " ");
+  const documentNode = new DOMParser().parseFromString(
+    withoutTags,
+    "text/html",
+  );
+
+  return (documentNode.body.textContent || "").replace(/\s+/g, " ").trim();
+}
+
 export function formatDateRange(from, to) {
   if (!from && !to) {
     return "all time";

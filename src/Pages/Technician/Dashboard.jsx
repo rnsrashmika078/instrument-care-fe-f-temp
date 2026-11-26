@@ -11,7 +11,7 @@ export default function Technician_Dashboard() {
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-[#fffaf5] px-3 py-4 md:px-5 md:py-6">
+      <div className="cards-md-radius min-h-screen bg-[#fffaf5] px-3 py-4 md:px-5 md:py-6">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-5 lg:flex-row">
           <Sidebar />
 

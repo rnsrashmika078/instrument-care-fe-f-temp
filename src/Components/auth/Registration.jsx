@@ -115,11 +115,11 @@ export default function NewUserRegistration() {
       console.log(result);
 
       if (result.status === "success") {
-        navigate("/user/dashboard");
+        navigate("/technicians");
       } else {
         setError("Registration failed. Please check your details.");
       }
-    } catch (err) {
+    } catch {
       setError("Something went wrong. Please try again!");
     }
   };

@@ -8,7 +8,7 @@ export default function User_Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
 
   return (
-    <div className="min-h-screen bg-[#f7f8fa] font-poppins">
+    <div className="cards-md-radius min-h-screen bg-[#f7f8fa] font-poppins">
       <Navbar />
       <main className="mx-auto w-full max-w-[1500px] px-3 py-6 sm:px-5 md:py-10 lg:px-6">
         <TechnicianTable searchTerm={searchTerm} setSearchTerm={setSearchTerm} />

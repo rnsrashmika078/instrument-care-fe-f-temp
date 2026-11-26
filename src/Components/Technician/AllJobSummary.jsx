@@ -177,7 +177,7 @@ export default function AllJobSummary() {
         </TableToolbar>
 
         {loading ? (
-          <TableSkeleton rows={8} columns={8} />
+          <TableSkeleton rows={8} columns={11} />
         ) : jobs.length === 0 ? (
           <TableEmpty
             title="No job summaries"

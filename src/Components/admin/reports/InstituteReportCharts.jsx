@@ -32,15 +32,23 @@ function EmptyChart({ title, message }) {
 }
 
 export default function InstituteReportCharts({ data }) {
+  const hasFacultyData = Array.isArray(data?.faculties) && data.faculties.length > 0;
   const instrumentsByType = toPieSeries(data?.instruments_by_type);
   const instrumentsByCondition = toPieSeries(
     data?.instruments_by_condition,
   );
-  const instrumentsByFaculty = toSeries(data?.instruments_by_faculty);
-  const instrumentsByLaboratory = toSeries(
-    data?.instruments_by_laboratory,
+  const instrumentsByFaculty = toSeries(data?.instruments_by_faculty).filter(
+    (row) => {
+      const label = String(row.label ?? "").trim().toLowerCase();
+      return label !== "unassigned" && label !== "not assigned" && label !== "no faculty" && label !== "faculty not assigned";
+    },
+  );
+  const instrumentsByDepartment = toSeries(
+    data?.instruments_by_department ?? data?.instruments_by_laboratory,
   );
   const instrumentsByYear = toSeries(data?.instruments_by_year);
+  const instrumentsByViews = toSeries(data?.instruments_by_impression);
+  const techniciansByViews = toSeries(data?.technicians_by_impression);
   const serviceRequestsByStatus = toPieSeries(
     data?.service_requests_by_status,
   );
@@ -79,32 +87,36 @@ export default function InstituteReportCharts({ data }) {
         />
       )}
 
-      {hasRows(instrumentsByFaculty) ? (
-        <BarChartComponent
-          title="Instruments by Faculty"
-          subtitle="Top faculties by registered instruments"
-          data={instrumentsByFaculty}
-          XAxisDataKey="label"
-          keys={[
-            {
-              dataKey: "value",
-              name: "Instruments",
-              fillColor: "#f97316",
-            },
-          ]}
-        />
-      ) : (
-        <EmptyChart
-          title="Instruments by Faculty"
-          message="Assign faculties to instruments to populate this chart."
-        />
-      )}
+      {hasFacultyData ? (
+        hasRows(instrumentsByFaculty) ? (
+          <BarChartComponent
+            title="Instruments by Faculty"
+            subtitle="Top faculties by registered instruments"
+            legendNote="Note: 'Unassigned' means instruments not linked to a faculty yet."
+            data={instrumentsByFaculty}
+            XAxisDataKey="label"
+            keys={[
+              {
+                dataKey: "value",
+                name: "Instruments",
+                fillColor: "#f97316",
+              },
+            ]}
+          />
+        ) : (
+          <ChartCard title="Instruments by Faculty">
+            <div className="flex min-h-[220px] items-center justify-center px-6 text-center text-sm text-gray-600">
+              This institution has no faculty data available.
+            </div>
+          </ChartCard>
+        )
+      ) : null}
 
-      {hasRows(instrumentsByLaboratory) ? (
+      {hasRows(instrumentsByDepartment) ? (
         <BarChartComponent
-          title="Instruments by Laboratory"
-          subtitle="Top laboratories by registered instruments"
-          data={instrumentsByLaboratory}
+          title="Instruments by Department"
+          subtitle="Top departments by registered instruments"
+          data={instrumentsByDepartment}
           XAxisDataKey="label"
           keys={[
             {
@@ -116,8 +128,54 @@ export default function InstituteReportCharts({ data }) {
         />
       ) : (
         <EmptyChart
-          title="Instruments by Laboratory"
-          message="Assign laboratories to instruments to populate this chart."
+          title="Instruments by Department"
+          message="Assign departments to instruments to populate this chart."
+        />
+      )}
+
+      {hasRows(instrumentsByViews) ? (
+        <BarChartComponent
+          title="Instruments by Views"
+          subtitle="Top instruments by views in this institution"
+          data={instrumentsByViews}
+          XAxisDataKey="label"
+          xAxisAngle={-90}
+          xAxisHeight={92}
+          keys={[
+            {
+              dataKey: "value",
+              name: "Views",
+              fillColor: "#636e72",
+            },
+          ]}
+        />
+      ) : (
+        <EmptyChart
+          title="Instruments by Views"
+          message="Instrument view data will appear once profiles are visited."
+        />
+      )}
+
+      {hasRows(techniciansByViews) ? (
+        <BarChartComponent
+          title="Technicians by Views"
+          subtitle="Top technicians by views in this institution"
+          data={techniciansByViews}
+          XAxisDataKey="label"
+          xAxisAngle={-90}
+          xAxisHeight={92}
+          keys={[
+            {
+              dataKey: "value",
+              name: "Views",
+              fillColor: "#0ea5e9",
+            },
+          ]}
+        />
+      ) : (
+        <EmptyChart
+          title="Technicians by Views"
+          message="Technician view data will appear once profiles are visited."
         />
       )}
 

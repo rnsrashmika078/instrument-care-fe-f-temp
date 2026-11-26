@@ -18,7 +18,12 @@ export default memo(function AreaChartComponent(props) {
   ];
 
   return (
-    <ChartCard title={props.title ?? "Area Chart"} subtitle={props.subtitle}>
+    <ChartCard
+      title={props.title ?? "Area Chart"}
+      subtitle={props.subtitle}
+      action={props.action}
+      legendNote={props.legendNote}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={props.data ?? monthlyData}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} />

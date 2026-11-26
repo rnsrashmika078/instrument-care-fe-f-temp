@@ -1,18 +1,33 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import { Menu, X, Star, Search } from "lucide-react";
+import { Star } from "lucide-react";
 import { API_BASE } from "../../config";
+import { dateOnly } from "../utils/format";
+import {
+  DateField,
+  FilterSelect,
+  Pagination,
+  RecordsBadge,
+  SearchInput,
+  StatusPill,
+  TableCard,
+  TableEmpty,
+  TableHead,
+  TableScroll,
+  TableSkeleton,
+  TableToolbar,
+  Td,
+  Th,
+  Tr,
+} from "../admin/TableUI";
 
-const statusClass = (status) =>
-  status === "Completed"
-    ? "bg-green-100 text-green-800 border-green-300"
-    : status === "Cancelled"
-      ? "bg-red-100 text-red-800 border-red-300"
-      : status === "In Progress"
-        ? "bg-blue-100 text-blue-800 border-blue-300"
-        : status === "Pending"
-          ? "bg-amber-100 text-amber-800 border-gray-300"
-          : "bg-gray-100 text-gray-800 border-gray-300";
+const STATUS_OPTIONS = [
+  { value: "All", label: "All Statuses" },
+  { value: "Pending", label: "Pending" },
+  { value: "In Progress", label: "In Progress" },
+  { value: "Completed", label: "Completed" },
+  { value: "Cancelled", label: "Cancelled" },
+];
 
 export default function JobSummaryTable_UserPage() {
   const token = sessionStorage.getItem("token");
@@ -23,20 +38,38 @@ export default function JobSummaryTable_UserPage() {
 
   // for pagination and search bar
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const recordsPerPage = 10;
 
-  // Filter jobs based on search query
+  // Filter jobs based on search, status and date range
   const filteredJobs = useMemo(() => {
-    if (!search) return jobs;
-    return jobs.filter(
-      (job) =>
-        job.instrument_name.toLowerCase().includes(search.toLowerCase()) ||
-        job.institute_name.toLowerCase().includes(search.toLowerCase()) ||
-        job.laboratory_name?.toLowerCase().includes(search.toLowerCase()) ||
-        job.status.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [jobs, search]);
+    const query = search.trim().toLowerCase();
+
+    return jobs.filter((job) => {
+      const haystack = [
+        job.instrument_name,
+        job.institute_name,
+        job.laboratory_name,
+        job.status,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      const matchesSearch = !query || haystack.includes(query);
+      const matchesStatus = statusFilter === "All" || job.status === statusFilter;
+
+      const jobDate = dateOnly(job.created_at || job.updated_at);
+      const matchesDate =
+        (!fromDate || (jobDate && jobDate >= fromDate)) &&
+        (!toDate || (jobDate && jobDate <= toDate));
+
+      return matchesSearch && matchesStatus && matchesDate;
+    });
+  }, [jobs, search, statusFilter, fromDate, toDate]);
 
   // Pagination calculations
   const totalPages = Math.ceil(filteredJobs.length / recordsPerPage);
@@ -185,148 +218,115 @@ export default function JobSummaryTable_UserPage() {
   //   </div>
   // );
   return (
-    <div className="bg-white rounded-xl shadow-sm p-4 font-poppins border-2 border-gray-200">
+    <>
+      <TableCard>
+        <TableHead
+          title="Service Record"
+          subtitle={
+            loading
+              ? "Loading records..."
+              : `${filteredJobs.length} record${filteredJobs.length === 1 ? "" : "s"}`
+          }
+        />
 
-      {/* Header + Search */}
-      <div className="flex flex-col gap-3 border-b-2 border-gray-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-base font-bold text-gray-800">Service Record</h2>
-          <p className="text-xs text-gray-500">
-            {loading
-              ? "Loading..."
-              : `${jobs.length} record${jobs.length === 1 ? "" : "s"}`}
-          </p>
-        </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            aria-label="Search service records"
-            placeholder="Search records..."
+        <TableToolbar>
+          <SearchInput
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
+            onChange={(value) => {
+              setSearch(value);
               setCurrentPage(1);
             }}
-            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-800 transition-colors placeholder:text-gray-400 hover:border-gray-400 focus:border-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-400/30"
+            placeholder="Search by instrument, institute, status…"
           />
-        </div>
-      </div>
+          <FilterSelect
+            value={statusFilter}
+            onChange={(value) => {
+              setStatusFilter(value);
+              setCurrentPage(1);
+            }}
+            options={STATUS_OPTIONS}
+            className="sm:max-w-[10.5rem]"
+          />
+          <DateField
+            label="From"
+            value={fromDate}
+            onChange={(value) => {
+              setFromDate(value);
+              setCurrentPage(1);
+            }}
+          />
+          <DateField
+            label="To"
+            value={toDate}
+            onChange={(value) => {
+              setToDate(value);
+              setCurrentPage(1);
+            }}
+          />
+          <RecordsBadge count={filteredJobs.length} noun="records" />
+        </TableToolbar>
 
-      {/* Desktop Table */}
-      <div className="mt-4 hidden md:block overflow-x-auto">
-        <div className="max-h-[420px] overflow-y-auto rounded-lg border-2 border-gray-200">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead className="sticky top-0 z-10 bg-gray-100 text-gray-700">
-              <tr className="border-b">
-                <th className="p-3">Instrument Name</th>
-                <th className="p-3">Institute Name</th>
-                <th className="p-3">Laboratory Name</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Rate</th>
+        {loading ? (
+          <TableSkeleton rows={8} columns={5} />
+        ) : filteredJobs.length === 0 ? (
+          <TableEmpty
+            title="No service records"
+            message="No records match the current search, status or date range."
+            hint="Try clearing the filters"
+          />
+        ) : (
+          <TableScroll maxHeight="max-h-[420px]">
+            <thead>
+              <tr>
+                <Th>Instrument</Th>
+                <Th>Institute</Th>
+                <Th>Laboratory</Th>
+                <Th>Status</Th>
+                <Th>Rating</Th>
               </tr>
             </thead>
             <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="text-center text-gray-500 italic p-4">Loading...</td>
-                </tr>
-              ) : jobs.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="text-center text-gray-500 italic p-4">No job summaries found.</td>
-                </tr>
-              ) : (
-                paginatedJobs.map((job) => (
-                  <tr
-                    key={job.id}
-                    className="border-b hover:bg-orange-50 transition-colors"
-                  >
-                    <td className="p-3 font-medium text-gray-800">{job.instrument_name}</td>
-                    <td className="p-3 text-gray-600">{job.institute_name}</td>
-                    <td className="p-3 text-gray-400">-</td>
-                    <td className="p-3">
-                      <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusClass(job.status)}`}>
-                        {job.status}
-                      </span>
-                    </td>
-                    <td className="p-3">
-                      <div className="flex gap-0.5">
-                        {job.rate > 0 && [...Array(job.rate)].map((_, k) => (
-                          <Star key={k} className="w-4 h-4 fill-orange-400 text-orange-500" />
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+              {paginatedJobs.map((job) => (
+                <Tr key={job.id}>
+                  <Td>
+                    <span className="font-medium text-gray-800">
+                      {job.instrument_name || "—"}
+                    </span>
+                  </Td>
+                  <Td>
+                    <span className="text-gray-600">{job.institute_name || "—"}</span>
+                  </Td>
+                  <Td>
+                    <span className="text-gray-500">{job.laboratory_name || "—"}</span>
+                  </Td>
+                  <Td>
+                    <StatusPill status={job.status} />
+                  </Td>
+                  <Td>
+                    <div className="flex gap-0.5">
+                      {job.rate > 0 ? (
+                        [...Array(job.rate)].map((_, k) => (
+                          <Star key={k} className="h-4 w-4 fill-orange-400 text-orange-500" />
+                        ))
+                      ) : (
+                        <span className="text-xs italic text-gray-300">—</span>
+                      )}
+                    </div>
+                  </Td>
+                </Tr>
+              ))}
             </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Mobile Cards */}
-      <div className="mt-4 md:hidden space-y-3">
-        {loading ? (
-          <p className="text-center text-gray-500 italic p-4">Loading...</p>
-        ) : jobs.length === 0 ? (
-          <p className="text-center text-gray-500 italic p-4">No job summaries found.</p>
-        ) : (
-          paginatedJobs.map((job) => (
-            <div key={job.id} className="border-2 border-gray-200 rounded-xl p-4 bg-white shadow-sm space-y-1">
-              <p className="font-semibold text-gray-800 truncate">{job.instrument_name}</p>
-              <p className="text-xs text-gray-500">
-                <span className="font-medium text-gray-600">Institute:</span> {job.institute_name}
-              </p>
-              <p className="text-xs text-gray-500">
-                <span className="font-medium text-gray-600">Laboratory:</span> -
-              </p>
-              <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusClass(job.status)}`}>
-                {job.status}
-              </span>
-              <div className="flex gap-0.5 pt-1">
-                {job.rate > 0 && [...Array(job.rate)].map((_, k) => (
-                  <Star key={k} className="w-4 h-4 fill-orange-400 text-orange-500" />
-                ))}
-              </div>
-            </div>
-          ))
+          </TableScroll>
         )}
-      </div>
+      </TableCard>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-gray-100 pt-4">
-          <button
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((prev) => prev - 1)}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-gray-400 hover:bg-orange-50 hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:bg-white disabled:hover:text-gray-700"
-          >
-            Prev
-          </button>
-          {Array.from({ length: totalPages }, (_, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrentPage(i + 1)}
-              aria-current={currentPage === i + 1 ? "page" : undefined}
-              className={`h-8 min-w-8 rounded-lg border px-2 text-sm font-semibold transition ${
-                currentPage === i + 1
-                  ? "border-gray-500 bg-orange-500 text-white"
-                  : "border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-orange-50 hover:text-orange-700"
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
-          <button
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage((prev) => prev + 1)}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:border-gray-400 hover:bg-orange-50 hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:bg-white disabled:hover:text-gray-700"
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-    </div>
+      <Pagination
+        page={currentPage}
+        totalPages={totalPages}
+        total={filteredJobs.length}
+        onPage={setCurrentPage}
+        noun="records"
+      />
+    </>
   );
 }

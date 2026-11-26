@@ -4,65 +4,38 @@ import { Eye } from "lucide-react";
 import DefaultProfileImage from "../../assets/images/profile-image.jpeg";
 import { assetUrl } from "../utils/api";
 import { API_BASE } from "../../config";
-import AreasOfTechnicalExpertiseView from "../Technician/AreasOfTechnicalExpertiseView";
 
-// One labelled block in the identity column. Sections sit on the card's white
-// background separated by hairline rules, so the column reads as a single
-// profile summary rather than a stack of little boxes.
-function Section({ title, children }) {
-  return (
-    <section className="px-4 py-4">
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500 mb-2">
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-function DetailRow({ label, value }) {
-  return (
-    <div className="flex items-start gap-2 text-xs">
-      <span className="w-28 flex-shrink-0 font-medium text-gray-500">{label}</span>
-      <span className="min-w-0 flex-1 text-gray-800">{value || "—"}</span>
-    </div>
-  );
-}
-
-export default function ProfileCard({ onTechLoaded }) {
-  const { id } = useParams(); // get technician id from URL
+export default function ProfileCard({ technicianId }) {
+  const { id: routeId } = useParams();
+  const id = technicianId || routeId;
   const [tech, setTech] = useState(null);
   const [views, setViews] = useState(0);
-  const impressionLogged = useRef(false);
+  const viewLogged = useRef(false);
 
   const token = sessionStorage.getItem("token");
+  const userId = sessionStorage.getItem("user_id");
+  const impressionKey = `technician_impression_${userId || "guest"}_${id}`;
 
   useEffect(() => {
     const fetchTechnician = async () => {
       try {
-        const response = await fetch(
-          `${API_BASE}/user/dashboard/${id}`,
-          {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        const response = await fetch(`${API_BASE}/user/dashboard/${id}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
         if (!response.ok) throw new Error("Failed to fetch technician");
         const data = await response.json();
         setTech(data);
         setViews(Number(data.impressions) || 0);
-        // Technical Expertise needs this userId but is rendered outside this
-        // card, so hand it up instead of fetching the same endpoint twice.
-        onTechLoaded?.(data.technician_user_id || data.user_id || "");
 
-        // Record this profile view once per mount (mirrors instrument impressions).
-        if (!impressionLogged.current) {
-          impressionLogged.current = true;
+        if (!viewLogged.current && !sessionStorage.getItem(impressionKey)) {
+          viewLogged.current = true;
+          sessionStorage.setItem(impressionKey, "1");
           try {
-            const impressionResponse = await fetch(
+            const viewResponse = await fetch(
               `${API_BASE}/user/dashboard/${id}/impression`,
               {
                 method: "POST",
@@ -72,14 +45,15 @@ export default function ProfileCard({ onTechLoaded }) {
                 },
               }
             );
-            if (impressionResponse.ok) {
-              const impressionData = await impressionResponse.json();
-              if (typeof impressionData?.impressions === "number") {
-                setViews(impressionData.impressions);
-              }
+            if (!viewResponse.ok) throw new Error("Failed to record profile view");
+            const viewData = await viewResponse.json();
+            if (typeof viewData?.impressions === "number") {
+              setViews(viewData.impressions);
             }
-          } catch (impressionError) {
-            console.error("Error recording profile view:", impressionError);
+          } catch (viewError) {
+            sessionStorage.removeItem(impressionKey);
+            viewLogged.current = false;
+            console.error("Error recording profile view:", viewError);
           }
         }
       } catch (error) {
@@ -93,19 +67,15 @@ export default function ProfileCard({ onTechLoaded }) {
 
   if (!tech) {
     return (
-      <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 font-poppins text-sm text-gray-500">
+      <section className="rounded-xl border-2 border-gray-200 bg-white p-6 font-poppins text-sm text-gray-500 shadow-sm">
         Loading profile...
-      </div>
+      </section>
     );
   }
 
-  // assetUrl returns null for an empty path, which would render a broken
-  // <img>. Fall back to the placeholder whenever no picture is stored.
   const profileImageUrl =
     (tech.picture && assetUrl(tech.picture)) || DefaultProfileImage;
 
-  // `a + " " + b || "fallback"` never falls back: `+` binds tighter than `||`,
-  // so a missing name rendered "undefined undefined". Build the name first.
   const name = [tech.first_name, tech.last_name]
     .filter((part) => part && String(part).trim())
     .join(" ");
@@ -113,15 +83,14 @@ export default function ProfileCard({ onTechLoaded }) {
   const displayName = [tech.title, fullName].filter(Boolean).join(" ");
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 font-poppins h-full flex flex-col">
-      {/* Identity */}
-      <div className="flex flex-col items-center text-center px-4 pt-6 pb-5">
+    <section className="rounded-xl border-2 border-gray-200 bg-white p-6 font-poppins shadow-sm">
+      <div className="flex flex-col items-center text-center">
         <img
           src={profileImageUrl}
           alt={fullName}
-          className="h-24 w-24 rounded-full object-cover ring-2 ring-gray-100 hover:scale-105 transition flex-shrink-0"
+          className="h-24 w-24 flex-shrink-0 rounded-full object-cover ring-2 ring-gray-100 transition hover:scale-105"
         />
-        <h2 className="mt-3 text-base font-bold text-gray-900 leading-snug">
+        <h2 className="mt-3 text-base font-bold leading-snug text-gray-900">
           {displayName}
         </h2>
         {tech.designation && (
@@ -147,31 +116,6 @@ export default function ProfileCard({ onTechLoaded }) {
           {views.toLocaleString()} view{views === 1 ? "" : "s"}
         </span>
       </div>
-
-      <div className="border-t border-gray-100" />
-
-      <Section title="About">
-        {tech.bio && (
-          <p className="text-sm text-gray-600 leading-relaxed">{tech.bio}</p>
-        )}
-      </Section>
-
-      <div className="border-t border-gray-100" />
-
-      <Section title="Institute">
-        <div className="space-y-2">
-          <DetailRow label="Designation" value={tech.designation} />
-          <DetailRow label="Institute" value={tech.institute_name} />
-          <DetailRow label="Email" value={tech.email} />
-          <DetailRow label="Mobile" value={tech.mobile_number} />
-        </div>
-      </Section>
-
-      <div className="border-t border-gray-100" />
-
-      <Section title="Service Coverage & Availability">
-        <AreasOfTechnicalExpertiseView technicianId={id} />
-      </Section>
-    </div>
+    </section>
   );
 }

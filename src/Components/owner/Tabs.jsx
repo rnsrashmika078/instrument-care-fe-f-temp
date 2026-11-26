@@ -1,6 +1,6 @@
 import React from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, CircleUser, Wrench, History } from "lucide-react";
+import { ArrowLeft, CircleUser } from "lucide-react";
 import { API_BASE } from "../../config";
 
 export default function Tabs() {
@@ -57,20 +57,6 @@ export default function Tabs() {
       match: "view-profile",
       action: handleViewProfile,
     },
-    {
-      key: "request",
-      label: "Request a Service",
-      icon: Wrench,
-      match: "service-request",
-      action: () => navigate(`/user/service-request/${id}`),
-    },
-    {
-      key: "history",
-      label: "Request History",
-      icon: History,
-      match: "service-history",
-      action: () => navigate(`/user/service-history/${id}`),
-    },
   ];
 
   return (
@@ -79,7 +65,7 @@ export default function Tabs() {
 
         <button
           type="button"
-          onClick={() => navigate("/user/dashboard")}
+          onClick={() => navigate("/technicians")}
           aria-label="Back to dashboard"
           title="Back to dashboard"
           className="group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:border-gray-300 hover:bg-orange-50 hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-offset-2"

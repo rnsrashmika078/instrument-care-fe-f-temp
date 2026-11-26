@@ -241,3 +241,63 @@
     display: none;
   }
 }
+
+.view-profile-flat .border-2 {
+  box-shadow: none !important;
+}
+
+.cards-md-radius
+  :where(div, section, article, aside, main, ul, ol, li, form)
+  :not(.absolute):not(.fixed):not(nav):not([role="dialog"]):not([aria-modal="true"])
+  :is(
+    [class*="rounded-lg"],
+    [class*="rounded-xl"],
+    [class*="rounded-2xl"],
+    [class*="rounded-3xl"],
+    [class*="rounded-["],
+    [class*="md:rounded-"]
+  ) {
+  border-radius: 0.375rem !important;
+}
+
+.cards-md-radius
+  :where(div, section, article, aside, main, ul, ol, li, form)
+  :not(.absolute):not(.fixed):not(nav):not([role="dialog"]):not([aria-modal="true"])
+  :is([class*="shadow-"], [class*="hover:shadow-"], .shadow) {
+  box-shadow: none !important;
+}
+
+.cards-md-radius table {
+  font-family: var(--font-poppins);
+}
+
+.cards-md-radius thead th {
+  border-bottom: 1px solid var(--color-gray-100);
+  background-color: rgba(255, 247, 237, 0.95);
+  padding: 0.75rem 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-gray-600);
+}
+
+.cards-md-radius tbody td,
+.cards-md-radius tfoot td {
+  border-bottom: 1px solid var(--color-gray-100);
+  padding: 0.875rem 1rem;
+  color: var(--color-gray-700);
+  vertical-align: middle;
+}
+
+.cards-md-radius tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.cards-md-radius tbody tr:hover {
+  background-color: rgba(255, 247, 237, 0.5);
+}
+
+.cards-md-radius tbody tr:last-child td {
+  border-bottom: 0;
+}

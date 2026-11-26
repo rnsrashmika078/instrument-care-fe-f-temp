@@ -134,7 +134,7 @@ export default function AllServiceRequestTable() {
         </TableToolbar>
 
         {loading ? (
-          <TableSkeleton rows={8} columns={6} />
+          <TableSkeleton rows={8} columns={8} />
         ) : error ? (
           <TableEmpty title="Unable to load requests" message={error} />
         ) : requests.length === 0 ? (

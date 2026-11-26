@@ -2,6 +2,15 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import Select from "react-select";
 import { toast } from "react-toastify";
 import { API_BASE } from "../../config";
+import {
+  SectionCard,
+  SectionEmpty,
+  TableScroll,
+  Td,
+  Th,
+  Tr,
+} from "../admin/TableUI";
+
 
 const steps = [
   { label: "Instruments" },
@@ -18,6 +27,7 @@ const MANUAL_INSTRUMENT = "__manual__";
 const TechnicalExpertise = forwardRef(function TechnicalExpertise(
   {
     userId: userIdProp,
+    technicianId,
     sectionId = "profile-expertise",
     readOnly = false,
   },
@@ -26,7 +36,7 @@ const TechnicalExpertise = forwardRef(function TechnicalExpertise(
   const userId = userIdProp || sessionStorage.getItem("user_id");
   const token = sessionStorage.getItem("token");
 
-  const [tech_id, setTechId] = useState(null);
+  const [tech_id, setTechId] = useState(technicianId || null);
 
 const [labCategories, setLabCategories] = useState([]);
   const [instrumentCategories, setInstrumentCategories] = useState([]);
@@ -69,8 +79,8 @@ const [showDropdownInstCat, setShowDropdownInstCat] = useState([]);
   const [customInstCareCatValues, setCustomInstCareCatValues] = useState({});
 
 useEffect(() => {
-    fetchTechnicianID();
-  }, []);
+    if (!technicianId) fetchTechnicianID();
+  }, [technicianId]);
 
 useEffect(() => {
     if (tech_id) {
@@ -1423,6 +1433,126 @@ const goBack = () => {
     </div>
   );
 
+  const renderGroupCells = (group, i, asTableUi) => {
+    const Cell = asTableUi ? Td : "td";
+    const cellClass = asTableUi ? "" : "p-3";
+    const pillClass = (tone) =>
+      `px-3 py-1 rounded-full ${tone} text-xs font-semibold whitespace-nowrap`;
+
+    return (
+      <>
+        <Cell className={cellClass}>
+          {group.instruments.length > 0 ? (
+            <div className="flex flex-col items-start gap-1.5">
+              {group.instruments.map((it, j) => (
+                <span
+                  key={j}
+                  className={pillClass("bg-orange-100 text-orange-700")}
+                >
+                  {it.instrument_name || it.custom_category}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-gray-300 text-xs">—</span>
+          )}
+        </Cell>
+        <Cell className={cellClass}>
+          {group.instCats.length > 0 ? (
+            <div className="flex flex-col items-start gap-1.5">
+              {group.instCats.map((it, j) => (
+                <span key={j} className={pillClass("bg-blue-100 text-blue-700")}>
+                  {it.name || it.custom_category}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-gray-300 text-xs">—</span>
+          )}
+        </Cell>
+        <Cell className={cellClass}>
+          {group.labs.length > 0 ? (
+            <div className="flex flex-col items-start gap-1.5">
+              {group.labs.map((it, j) => (
+                <span key={j} className={pillClass("bg-green-100 text-green-700")}>
+                  {it.name || it.custom_category}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-gray-300 text-xs">—</span>
+          )}
+        </Cell>
+        <Cell className={cellClass}>
+          {group.careCats.length > 0 ? (
+            <div className="flex flex-col items-start gap-1.5">
+              {group.careCats.map((it, j) => (
+                <span key={j} className={pillClass("bg-purple-100 text-purple-700")}>
+                  {it.name || it.custom_category}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <span className="text-gray-300 text-xs">—</span>
+          )}
+        </Cell>
+        {!readOnly && (
+          <Cell className={cellClass}>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => startEditRow(i)}
+                className="inline-flex items-center gap-1.5 border border-gray-200 text-orange-600 hover:bg-orange-50 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                  />
+                </svg>
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteRow(i)}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 border border-red-200 text-red-500 hover:bg-red-50 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <svg
+                  className="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  />
+                </svg>
+                Delete
+              </button>
+            </div>
+          </Cell>
+        )}
+      </>
+    );
+  };
+
 const stepContent = () => {
     switch (step) {
       case 0:
@@ -1448,173 +1578,94 @@ const stepContent = () => {
   };
 
   return (
-    <div id={sectionId} className="bg-[#ffffff80] rounded-lg shadow-sm p-4 font-poppins border-2 border-gray-200">
-<div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
-        <h2 className="text-lg font-semibold text-gray-800">
-          Areas of Technical Expertise
-        </h2>
-        {attention && (
-          <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
-            Needs attention
-          </span>
-        )}
-      </div>
-
-{groupedRows.length === 0 ? (
-        <p className="py-8 text-center text-gray-400 text-sm">
-          No Areas of Technical Expertise added yet.
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-gray-100 text-gray-700">
-              <tr className="border-b">
-                <th className="p-3">Instrument</th>
-                <th className="p-3">Instrument Category</th>
-                <th className="p-3">Laboratory Category</th>
-                <th className="p-3">Instrument Care Category</th>
-                {!readOnly && <th className="p-3">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {groupedRows.map((group, i) => (
-                <tr
-                  key={group.key}
-                  className="border-b hover:bg-orange-50 transition-colors"
-                >
-                  <td className="p-3">
-                    {group.instruments.length > 0 ? (
-                      <div className="flex flex-col items-start gap-1.5">
-                        {group.instruments.map((it, j) => (
-                          <span
-                            key={j}
-                            className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold whitespace-nowrap"
-                          >
-                            {it.instrument_name || it.custom_category}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-gray-300 text-xs">—</span>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    {group.instCats.length > 0 ? (
-                      <div className="flex flex-col items-start gap-1.5">
-                        {group.instCats.map((it, j) => (
-                          <span
-                            key={j}
-                            className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold whitespace-nowrap"
-                          >
-                            {it.name || it.custom_category}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-gray-300 text-xs">—</span>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    {group.labs.length > 0 ? (
-                      <div className="flex flex-col items-start gap-1.5">
-                        {group.labs.map((it, j) => (
-                          <span
-                            key={j}
-                            className="px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-semibold whitespace-nowrap"
-                          >
-                            {it.name || it.custom_category}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-gray-300 text-xs">—</span>
-                    )}
-                  </td>
-                  <td className="p-3">
-                    {group.careCats.length > 0 ? (
-                      <div className="flex flex-col items-start gap-1.5">
-                        {group.careCats.map((it, j) => (
-                          <span
-                            key={j}
-                            className="px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold whitespace-nowrap"
-                          >
-                            {it.name || it.custom_category}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <span className="text-gray-300 text-xs">—</span>
-                    )}
-                  </td>
-{!readOnly && (
-                  <td className="p-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startEditRow(i)}
-                        className="inline-flex items-center gap-1.5 border border-gray-200 text-orange-600 hover:bg-orange-50 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors"
-                      >
-                        <svg
-                          className="w-3.5 h-3.5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5"
-                          />
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
-                          />
-                        </svg>
-                        Edit
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => deleteRow(i)}
-                        disabled={loading}
-                        className="inline-flex items-center gap-1.5 border border-red-200 text-red-500 hover:bg-red-50 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                      >
-                        <svg
-                          className="w-3.5 h-3.5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
-Delete
-                      </button>
-                    </div>
-                  </td>
-                )}
-</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-{!readOnly && (
-        <button
-          type="button"
-          onClick={startEdit}
-          className="text-orange-500 text-sm"
+    <>
+      {readOnly ? (
+        <SectionCard
+          id={sectionId}
+          title="Areas of Technical Expertise"
+          actions={
+            attention ? (
+              <span className="rounded-full border border-red-200 bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600">
+                Needs attention
+              </span>
+            ) : null
+          }
         >
-          + Add Areas of Technical Expertise
-        </button>
+          {groupedRows.length === 0 ? (
+            <SectionEmpty
+              title="No expertise added"
+              message="No Areas of Technical Expertise have been added yet."
+            />
+          ) : (
+            <TableScroll maxHeight="max-h-[420px]">
+              <thead>
+                <tr>
+                  <Th>Instrument</Th>
+                  <Th>Instrument Category</Th>
+                  <Th>Laboratory Category</Th>
+                  <Th>Instrument Care Category</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {groupedRows.map((group, i) => (
+                  <Tr key={group.key}>{renderGroupCells(group, i, true)}</Tr>
+                ))}
+              </tbody>
+            </TableScroll>
+          )}
+        </SectionCard>
+      ) : (
+        <div id={sectionId} className="bg-[#ffffff80] rounded-lg shadow-sm p-4 font-poppins border-2 border-gray-200">
+          <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Areas of Technical Expertise
+            </h2>
+            <div className="flex items-center gap-3">
+              {attention && (
+                <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
+                  Needs attention
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={startEdit}
+                className="inline-flex items-center gap-1 rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
+              >
+                + Add Areas of Technical Expertise
+              </button>
+            </div>
+          </div>
+
+          {groupedRows.length === 0 ? (
+            <p className="py-8 text-center text-gray-400 text-sm">
+              No Areas of Technical Expertise added yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead className="bg-gray-100 text-gray-700">
+                  <tr className="border-b">
+                    <th className="p-3">Instrument</th>
+                    <th className="p-3">Instrument Category</th>
+                    <th className="p-3">Laboratory Category</th>
+                    <th className="p-3">Instrument Care Category</th>
+                    <th className="p-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groupedRows.map((group, i) => (
+                    <tr
+                      key={group.key}
+                      className="border-b hover:bg-orange-50 transition-colors"
+                    >
+                      {renderGroupCells(group, i, false)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
 
       {isEditing && (
@@ -1757,10 +1808,10 @@ Delete
                 </button>
               )}
             </div>
-</div>
+ </div>
         </div>
       )}
-    </div>
+    </>
   );
 });
 

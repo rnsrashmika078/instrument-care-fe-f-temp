@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { assetUrl } from "../utils/api";
 import { API_BASE } from "../../config";
+import { SectionCard, SectionEmpty } from "../admin/TableUI";
 
 function DetailRow({ label, value }) {
   return (
@@ -18,7 +19,7 @@ const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : "�
  * used to be squeezed into the narrow identity column, so each entry now gets
  * a proper card in a two-up grid with room for every labelled field.
  */
-export default function Qualifications({ technicianId }) {
+export default function Qualifications({ technicianId, id = "profile-qualifications" }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -50,18 +51,19 @@ export default function Qualifications({ technicianId }) {
   }, [technicianId]);
 
   return (
-    <section className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-5 font-poppins">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-gray-900">Qualifications</h3>
-        {!loading && items.length > 0 && (
+    <SectionCard
+      id={id}
+      title="Qualifications"
+      actions={
+        !loading && items.length > 0 ? (
           <span className="text-xs font-medium text-gray-500">
             {items.length} {items.length === 1 ? "entry" : "entries"}
           </span>
-        )}
-      </div>
-
+        ) : null
+      }
+    >
       {loading ? (
-        <p className="text-sm text-gray-500">Loading qualifications...</p>
+        <SectionEmpty title="Loading qualifications..." />
       ) : items.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((c, i) => (
@@ -74,11 +76,9 @@ export default function Qualifications({ technicianId }) {
                   <h4 className="text-sm font-semibold text-gray-900">
                     {c.certificate_name || "—"}
                   </h4>
-                  {c.qualification_type && (
-                    <span className="mt-1.5 inline-block rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-600">
-                      {c.qualification_type}
-                    </span>
-                  )}
+                  <span className="mt-1.5 inline-block rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-600">
+                    {c.qualification_type || "—"}
+                  </span>
                 </div>
 
                 {c.certificate_file && (
@@ -99,6 +99,9 @@ export default function Qualifications({ technicianId }) {
 
               <div className="mt-3 space-y-1.5 border-t border-gray-100 pt-3">
                 <DetailRow label="Company Name" value={c.oem_company_name} />
+                <DetailRow label="Instrument Name" value={c.instrument_name} />
+                <DetailRow label="Qualification" value={c.certificate_name} />
+                <DetailRow label="Certificate Number" value={c.certificate_number} />
                 <DetailRow label="Offered Institute" value={c.offered_institute} />
                 <DetailRow label="Effective Date" value={formatDate(c.issue_date)} />
                 <DetailRow label="Expiry Date" value={formatDate(c.expiry_date)} />
@@ -107,8 +110,11 @@ export default function Qualifications({ technicianId }) {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-gray-400">No qualifications available</p>
+        <SectionEmpty
+          title="No qualifications"
+          message="No qualifications have been added yet."
+        />
       )}
-    </section>
+    </SectionCard>
   );
 }

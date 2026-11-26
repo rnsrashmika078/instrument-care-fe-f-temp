@@ -17,7 +17,7 @@ export default function TechnicianHeader() {
       const handleFindTechnician = () => {
         const userId = sessionStorage.getItem("user_id");
         if (userId) {
-          navigate("/user/dashboard");
+          navigate("/technicians");
         } else {
           navigate("/auth/login");
         }

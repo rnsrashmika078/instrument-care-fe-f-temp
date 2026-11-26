@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import ReportDataTable from "./ReportDataTable";
 
-export default function InstrumentsByImpressionTable({ rows, subtitle }) {
+export default function InstrumentsByViewsTable({ rows, subtitle }) {
   const { tableRows, columns, total } = useMemo(() => {
     const source = Array.isArray(rows) ? rows : [];
     const totalCount = source.reduce(
@@ -9,33 +9,22 @@ export default function InstrumentsByImpressionTable({ rows, subtitle }) {
       0,
     );
 
-    const rowsWithShare = source.map((row, index) => {
-      const value = Number(row.value) || 0;
-
-      return {
-        id: `${row.label ?? "instrument"}-${index}`,
-        label: row.label ?? "Unnamed",
-        value,
-        share: totalCount > 0 ? (value / totalCount) * 100 : 0,
-      };
-    });
+    const tableRows = source.map((row, index) => ({
+      id: `${row.label ?? "instrument"}-${index}`,
+      label: row.label ?? "Unnamed",
+      value: Number(row.value) || 0,
+    }));
 
     return {
-      tableRows: rowsWithShare,
+      tableRows,
       total: totalCount,
       columns: [
         { key: "label", label: "Instrument Name" },
         {
           key: "value",
-          label: "Impressions",
+          label: "Views",
           align: "right",
           render: (row) => row.value.toLocaleString(),
-        },
-        {
-          key: "share",
-          label: "Share",
-          align: "right",
-          render: (row) => `${row.share.toFixed(1)}%`,
         },
       ],
     };
@@ -47,13 +36,13 @@ export default function InstrumentsByImpressionTable({ rows, subtitle }) {
 
   return (
     <ReportDataTable
-      title="Instruments by Impression"
+      title="Instruments by Views"
       subtitle={
-        subtitle ?? `${countLabel} - ${total.toLocaleString()} impression(s)`
+        subtitle ?? `${countLabel} - ${total.toLocaleString()} view(s)`
       }
       columns={columns}
       rows={tableRows}
-      emptyMessage="No instrument impression data is available."
+      emptyMessage="No instrument view data is available."
     />
   );
 }

@@ -5,11 +5,20 @@ import ReportOverviewCards from "../../Components/admin/reports/ReportOverviewCa
 import ReportCharts from "../../Components/admin/reports/ReportCharts";
 import InstituteSummaryTable from "../../Components/admin/reports/InstituteSummaryTable";
 import InstrumentCategoryTable from "../../Components/admin/reports/InstrumentCategoryTable";
-import InstrumentsByImpressionTable from "../../Components/admin/reports/InstrumentsByImpressionTable";
-import TechniciansByImpressionTable from "../../Components/admin/reports/TechniciansByImpressionTable";
+import InstrumentsByViewsTable from "../../Components/admin/reports/InstrumentsByViewsTable";
+import TechniciansByViewsTable from "../../Components/admin/reports/TechniciansByViewsTable";
 import InstituteReport from "../../Components/admin/reports/InstituteReport";
 import ReportFilterSidebar from "../../Components/admin/reports/ReportFilterSidebar";
 import ServiceRequestStatusModal from "../../Components/admin/reports/ServiceRequestStatusModal";
+import ReportExportButtons from "../../Components/admin/reports/ReportExportButtons";
+import { buildPlatformExport } from "../../Components/admin/reports/reportExportData";
+import {
+  exportCsv,
+  exportExcel,
+  exportJson,
+  exportPdf,
+  timestampSuffix,
+} from "../../Components/admin/reports/reportExport";
 import { fetchWithAuth } from "../../Components/utils/api";
 import {
   formatDateRange,
@@ -56,8 +65,8 @@ const statusRequestMap = {
 };
 
 const tabs = [
-  { id: "general", label: "General" },
-  { id: "specific", label: "Specific" },
+  { id: "general", label: "Platform Overview" },
+  { id: "specific", label: "Institution Details" },
 ];
 
 export default function Reports() {
@@ -75,6 +84,7 @@ export default function Reports() {
   const [report, setReport] = useState(emptyReport);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState("");
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState(
     canViewGeneral ? "general" : "specific",
@@ -217,29 +227,61 @@ export default function Reports() {
 
   const dateRangeLabel = formatDateRange(filters.date_from, filters.date_to);
 
-  const impressionsTrackedFrom =
-    report.impressions_tracked_from || toISODate(new Date());
-  const impressionsTrackedFromLabel = formatDateRange(
-    impressionsTrackedFrom,
-    impressionsTrackedFrom,
+  const handleExport = useCallback(
+    async (format) => {
+      setExporting(format);
+      setError("");
+
+      try {
+        const stamp = timestampSuffix();
+        const base = `platform-overview-${stamp}`;
+        const payload = buildPlatformExport(report, {
+          dateLabel:
+            dateRangeLabel === "all time" ? "all time" : dateRangeLabel,
+        });
+
+        if (format === "json") {
+          exportJson(report, `${base}.json`);
+        } else if (format === "csv") {
+          exportCsv(payload, `${base}.csv`);
+        } else if (format === "excel") {
+          await exportExcel(payload, `${base}.xlsx`);
+        } else if (format === "pdf") {
+          await exportPdf(payload, `${base}.pdf`);
+        }
+      } catch (err) {
+        console.error("Failed to export platform report:", err);
+        setError("Export failed. Please try again.");
+      } finally {
+        setExporting("");
+      }
+    },
+    [report, dateRangeLabel],
   );
-  const impressionsNote = (
+
+  const viewsTrackedFrom =
+    report.impressions_tracked_from || toISODate(new Date());
+  const viewsTrackedFromLabel = formatDateRange(
+    viewsTrackedFrom,
+    viewsTrackedFrom,
+  );
+  const viewsNote = (
     <span className="mt-1 block text-[11px] text-gray-400">
-      <span className="font-bold text-red-500">*</span> Impressions count
-      from {impressionsTrackedFromLabel}
+      <span className="font-bold text-red-500">*</span> Views count
+      from {viewsTrackedFromLabel}
     </span>
   );
 
-  const technicianImpressionsTrackedFrom =
+  const technicianViewsTrackedFrom =
     report.technician_impressions_tracked_from || toISODate(new Date());
-  const technicianImpressionsTrackedFromLabel = formatDateRange(
-    technicianImpressionsTrackedFrom,
-    technicianImpressionsTrackedFrom,
+  const technicianViewsTrackedFromLabel = formatDateRange(
+    technicianViewsTrackedFrom,
+    technicianViewsTrackedFrom,
   );
-  const technicianImpressionsNote = (
+  const technicianViewsNote = (
     <span className="mt-1 block text-[11px] text-gray-400">
-      <span className="font-bold text-red-500">*</span> Impressions count
-      from {technicianImpressionsTrackedFromLabel}
+      <span className="font-bold text-red-500">*</span> Views count
+      from {technicianViewsTrackedFromLabel}
     </span>
   );
 
@@ -264,52 +306,58 @@ export default function Reports() {
       <Navbar hideTitle hideClientView />
       <div className="min-h-screen w-full bg-[#fffaf5]">
         <main className="mx-auto w-full max-w-[1500px] space-y-5 px-4 py-6 md:px-8 md:py-10">
-          <div className="flex flex-col gap-3 border-b border-gray-200 bg-white px-4 py-5 md:flex-row md:items-end md:justify-between md:rounded-[1.5rem] md:border md:px-6">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-orange-500">
-                Insights
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900 md:text-3xl">
-                Statistics
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-gray-500">
-                {canViewGeneral
-                  ? "Aggregated statistics across institutions, instruments, technicians and service requests."
-                  : "Your institution's instruments, technicians and service requests."}
-              </p>
-            </div>
+          <div className="flex flex-col gap-2 border-b border-gray-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:rounded-2xl md:border md:px-5">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900 md:text-2xl">
+              Statistics
+            </h1>
 
-            <div className="flex flex-col items-start gap-2 md:items-end">
+            <div className="flex flex-wrap items-center gap-2">
+              {activeTab === "general" ? (
+                <span className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-600">
+                  {dateRangeLabel === "all time"
+                    ? "All time"
+                    : `Date: ${dateRangeLabel}`}
+                </span>
+              ) : (
+                <span className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                  Institution-specific view
+                </span>
+              )}
+              {activeTab === "general" && generatedAt ? (
+                <span className="text-xs text-gray-400">
+                  Generated {generatedAt}
+                </span>
+              ) : null}
+              {activeTab === "general" ? (
+                <ReportExportButtons
+                  onExport={handleExport}
+                  disabled={loading}
+                  busyFormat={exporting}
+                />
+              ) : null}
               {activeTab === "general" ? (
                 <button
                   type="button"
                   onClick={() => loadReport(true, filters)}
                   disabled={refreshing}
-                  className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-100 disabled:opacity-60"
                 >
                   <RefreshCw
-                    className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                    className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
                   />
                   {refreshing ? "Refreshing..." : "Refresh"}
                 </button>
-              ) : (
-                <span className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700">
-                  Institution-specific view
-                </span>
-              )}
-              {activeTab === "general" ? (
-                <span className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-600">
-                  {dateRangeLabel === "all time"
-                    ? "All time"
-                    : `Date: ${dateRangeLabel}`}
-                </span>
-              ) : null}
-              {activeTab === "general" && generatedAt ? (
-                <span className="text-xs text-gray-500">
-                  Generated {generatedAt}
-                </span>
               ) : null}
             </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 shadow-sm">
+            <AlertTriangle className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-600" />
+            <p>
+              This statistics module is currently in development. Some features may
+              be incomplete or may not behave exactly as expected while we continue
+              improving the experience.
+            </p>
           </div>
 
           <div className="flex w-fit items-center gap-1 rounded-2xl border border-gray-200 bg-white p-1">
@@ -365,16 +413,17 @@ export default function Reports() {
                     <>
                       <ReportCharts
                         report={report}
-                        impressionSubtitle={
+                        filters={filters}
+                        viewsSubtitle={
                           <>
-                            {`Top 10 instruments by impressions (${dateRangeLabel})`}
-                            {impressionsNote}
+                            {`Top 10 instruments by views (${dateRangeLabel})`}
+                            {viewsNote}
                           </>
                         }
-                        technicianImpressionSubtitle={
+                        technicianViewsSubtitle={
                           <>
-                            {`Top 10 technicians by impressions (${dateRangeLabel})`}
-                            {technicianImpressionsNote}
+                            {`Top 10 technicians by views (${dateRangeLabel})`}
+                            {technicianViewsNote}
                           </>
                         }
                       />
@@ -382,22 +431,22 @@ export default function Reports() {
                         rows={report.instruments_by_type}
                         subtitle="Popular testing services by registered instruments"
                       />
-                      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-                        <InstrumentsByImpressionTable
+                      <div className="grid grid-cols-1 gap-5">
+                        <InstrumentsByViewsTable
                           rows={report.instruments_by_impression}
                           subtitle={
                             <>
-                              {`Top instruments by impressions (${dateRangeLabel})`}
-                              {impressionsNote}
+                              {`Top instruments by views (${dateRangeLabel})`}
+                              {viewsNote}
                             </>
                           }
                         />
-                        <TechniciansByImpressionTable
+                        <TechniciansByViewsTable
                           rows={report.technicians_by_impression}
                           subtitle={
                             <>
-                              {`Top technicians by impressions (${dateRangeLabel})`}
-                              {technicianImpressionsNote}
+                              {`Top technicians by views (${dateRangeLabel})`}
+                              {technicianViewsNote}
                             </>
                           }
                         />

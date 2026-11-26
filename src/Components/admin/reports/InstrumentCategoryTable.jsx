@@ -9,19 +9,14 @@ export default function InstrumentCategoryTable({ rows, subtitle }) {
       0,
     );
 
-    const rowsWithShare = source.map((row, index) => {
-      const value = Number(row.value) || 0;
-
-      return {
-        id: `${row.label ?? "service"}-${index}`,
-        label: row.label ?? "Unclassified",
-        value,
-        share: totalCount > 0 ? (value / totalCount) * 100 : 0,
-      };
-    });
+    const tableRows = source.map((row, index) => ({
+      id: `${row.label ?? "service"}-${index}`,
+      label: row.label ?? "Unclassified",
+      value: Number(row.value) || 0,
+    }));
 
     return {
-      tableRows: rowsWithShare,
+      tableRows,
       total: totalCount,
       columns: [
         { key: "label", label: "Testing Service" },
@@ -30,12 +25,6 @@ export default function InstrumentCategoryTable({ rows, subtitle }) {
           label: "Instruments",
           align: "right",
           render: (row) => row.value.toLocaleString(),
-        },
-        {
-          key: "share",
-          label: "Share",
-          align: "right",
-          render: (row) => `${row.share.toFixed(1)}%`,
         },
       ],
     };
@@ -47,7 +36,7 @@ export default function InstrumentCategoryTable({ rows, subtitle }) {
 
   return (
     <ReportDataTable
-      title="Testing Services Breakdown"
+      title="Testing Services"
       subtitle={
         subtitle ?? `${countLabel} - ${total.toLocaleString()} instrument(s)`
       }

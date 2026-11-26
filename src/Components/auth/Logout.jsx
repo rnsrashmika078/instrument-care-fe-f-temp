@@ -6,6 +6,9 @@ export const doFrontendLogout = () => {
   sessionStorage.removeItem("role");
   sessionStorage.removeItem("user_id");
   sessionStorage.removeItem("technician_id");
+  Object.keys(sessionStorage)
+    .filter((key) => key.startsWith("technician_impression_"))
+    .forEach((key) => sessionStorage.removeItem(key));
 };
 
 // Fully logs the user out of BOTH systems:
@@ -20,7 +23,7 @@ export const doFullLogout = async () => {
       method: "POST",
       credentials: "include",
     });
-  } catch (e) {
+  } catch {
     // Even if the backend call fails, still clear the frontend session.
   }
   doFrontendLogout();

@@ -22,22 +22,24 @@ function getDashboardPath(role) {
   const r = Number(role);
   if (r === 1) return "/admin/dashboard";
   if (r === 10) return "/tech/dashboard";
-  return "/user/dashboard";
+  return "/technicians";
 }
 
 // The instrument (CodeIgniter) side can ask for a specific portal page after the
-// handshake - e.g. the public "Hire Technician" button linking straight to
-// /user/view-profile/:id, or the "Statistics" shortcut.
-// Only owner routes and the statistics page are honoured, and only with
-// id-ish segments, so a crafted value cannot redirect off the portal.
+// handshake - e.g. the public "Hire Technician" button, the "Statistics"
+// shortcut, or the role-aware landing page chosen by the SSO bridge.
+// Only portal routes are honoured, and only with id-ish segments, so a crafted
+// value cannot redirect off the portal.
 function getRequestedPath(rawTarget) {
   if (!rawTarget) return null;
 
   const target = `/${String(rawTarget).replace(/^\/+/, "")}`;
 
-  return /^(?:\/user(?:\/[A-Za-z0-9_-]+)*|\/statistics)$/.test(target)
-    ? target
-    : null;
+    return /^(?:\/user(?:\/[A-Za-z0-9_-]+)*|\/statistics|\/technicians|\/admin(?:\/[A-Za-z0-9_-]+)*)$/.test(
+      target,
+    )
+      ? target
+      : null;
 }
 
 export default function SsoHandler() {
