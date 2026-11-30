@@ -278,7 +278,9 @@ const AreasOfTechnicalExpertise = forwardRef(function AreasOfTechnicalExpertise(
       <div className="space-y-8">
         {CATEGORIES.map(({ key, title, prompt, options }) => (
           <div key={key}>
-            <h3 className="font-medium text-gray-700 mb-1">{title}</h3>
+            <h3 className="font-medium text-gray-700 mb-1">
+              {title} <span className="text-red-500">*</span>
+            </h3>
             <p className="text-sm text-gray-500 mb-4">{prompt}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

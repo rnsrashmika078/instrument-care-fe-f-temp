@@ -275,7 +275,7 @@ export default function App() {
 
         {/* ===== User Routes (role: 8) ===== */}
         <Route
-          path="/technicians"
+          path="/"
           element={
             <ProtectedRoute allow={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}>
               <User_Dashboard />
@@ -283,8 +283,12 @@ export default function App() {
           }
         />
         <Route
+          path="/technicians"
+          element={<Navigate to="/" replace />}
+        />
+        <Route
           path="/user/dashboard"
-          element={<Navigate to="/technicians" replace />}
+          element={<Navigate to="/" replace />}
         />
         <Route
           path="/user/view-profile/:id"
@@ -330,7 +334,6 @@ export default function App() {
           }
         />
 
-        <Route path="/" element={<Navigate to="/auth/login" replace />} />
         <Route path="*" element={<Navigate to="/auth/login" replace />} />
         </Routes>
       </div>

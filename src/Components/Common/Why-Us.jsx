@@ -11,7 +11,7 @@ export default function WhyUs() {
     const handleFindTechnician = () => {
       const userId = sessionStorage.getItem("user_id");
       if (userId) {
-        navigate("/technicians");
+        navigate("/");
       } else {
         navigate("/auth/login");
       }

@@ -2,6 +2,7 @@
 import { API_BASE } from "../../config";
 import { toast } from "react-toastify";
 import { SectionCard, SectionEmpty } from "../admin/TableUI";
+import { onInstituteStatus } from "../utils/profileCompletion";
 
 const TERMS = [
     {
@@ -18,10 +19,16 @@ const TERMS = [
     },
 ];
 
+const INSTITUTE_TERM = {
+    key: "nid_term_4",
+    text: "Any work undertaken under the Instrument Care initiative will be performed outside regular office hours without affecting or hindering my official responsibilities.",
+};
+
 const TERM_KEY_ALIASES = {
     nid_term_1: ["nid_term_1", "term_1"],
     nid_term_2: ["nid_term_2", "term_2"],
     nid_term_3: ["nid_term_3", "term_3"],
+    nid_term_4: ["nid_term_4", "term_4"],
 };
 
 const canonicalTermKey = (key) =>
@@ -39,12 +46,53 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
     const [tech_id, setTechId] = useState(technicianId || null);
     const [checkedKeys, setCheckedKeys] = useState([]);
     const [termRows, setTermRows] = useState([]);
+    const [hasInstitute, setHasInstitute] = useState(false);
 
     const [sectionErrors, setSectionErrors] = useState([]);
 
+    const activeTerms = hasInstitute ? [...TERMS, INSTITUTE_TERM] : TERMS;
+
+    useEffect(
+        () =>
+            onInstituteStatus((value) => {
+                setHasInstitute(value);
+                if (!value) {
+                    setCheckedKeys((prev) =>
+                        prev.filter((key) => key !== INSTITUTE_TERM.key),
+                    );
+                }
+            }),
+        [],
+    );
+
     useEffect(() => {
         if (!technicianId) fetchTechnicianID();
+        else fetchInstituteStatus(`${API_BASE}/user/dashboard/${technicianId}`);
     }, [technicianId]);
+
+    const setInstituteFromProfile = (data) => {
+        if (!data) return;
+
+        setHasInstitute(
+            Number(data.institute_id) > 0 ||
+                Boolean((data.institute_name || "").trim()),
+        );
+    };
+
+    const fetchInstituteStatus = async (url) => {
+        try {
+            const res = await fetch(url, {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            const data = await res.json();
+            setInstituteFromProfile(data);
+        } catch (err) {
+            console.error("Error fetching institute details:", err);
+        }
+    };
 
     const fetchTechnicianID = async () => {
         const res = await fetch(`${API_BASE}/tech/profile/${userId}`, {
@@ -55,6 +103,7 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
         });
         const data = await res.json();
         setTechId(data.id || null);
+        setInstituteFromProfile(data);
     };
 
     useEffect(() => {
@@ -103,7 +152,7 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
 
 
             const payload = {
-                terms: TERMS.map((t) => ({
+                terms: activeTerms.map((t) => ({
                     term_key: t.key,
                     term_text: t.text,
                     accepted: checkedKeys.includes(t.key) ? 1 : 0,
@@ -150,11 +199,11 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
 
     const validate = () => {
         const msgs = [];
-        const missing = TERMS.filter((t) => !checkedKeys.includes(t.key));
+        const missing = activeTerms.filter((t) => !checkedKeys.includes(t.key));
 
         if (missing.length > 0) {
             msgs.push(
-                `Please accept all ${TERMS.length} terms${
+                `Please accept all ${activeTerms.length} terms${
                     missing.length
                         ? ` (${missing.length} not accepted)`
                         : ""
@@ -167,8 +216,8 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
     };
 
     const completion = () => {
-        const done = TERMS.filter((t) => checkedKeys.includes(t.key)).length;
-        return { done, total: TERMS.length };
+        const done = activeTerms.filter((t) => checkedKeys.includes(t.key)).length;
+        return { done, total: activeTerms.length };
     };
 
     useImperativeHandle(ref, () => ({
@@ -184,7 +233,7 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
                 .filter(([key]) => key),
         );
 
-        const rows = TERMS.map((term) => {
+        const rows = activeTerms.map((term) => {
             const stored = storedByKey.get(term.key);
             return {
                 term_key: term.key,
@@ -244,7 +293,9 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
     return (
         <div id={sectionId} className="bg-white shadow-md rounded-2xl p-6 space-y-4 border-2 border-gray-200">
             <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
-                <h3 className="text-lg font-semibold text-gray-800">Terms and Conditions</h3>
+                <h3 className="text-lg font-semibold text-gray-800">
+                  Terms and Conditions <span className="text-red-500">*</span>
+                </h3>
                 {sectionErrors.length > 0 && (
                     <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
                         Needs attention
@@ -263,7 +314,7 @@ const TermsAndConditions = forwardRef(function TermsAndConditions(
             )}
 
             <div className="space-y-3">
-                {TERMS.map((t) => (
+                {activeTerms.map((t) => (
                     <label
                         key={t.key}
                         className="flex items-start gap-3 bg-white border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition cursor-pointer"

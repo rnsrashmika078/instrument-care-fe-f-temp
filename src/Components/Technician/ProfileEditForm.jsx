@@ -149,12 +149,13 @@ export default function ProfileEditForm({ userId, readOnly = false }) {
   return (
     <div className="w-full mx-auto p-8 space-y-8">
       <h2 className="text-2xl font-bold text-gray-700">Technician Profile</h2>
+      <p className="-mt-6 text-sm text-gray-500">
+        Fields marked <span className="font-semibold text-red-500">*</span> are required.
+      </p>
 
       <div
-        className={`rounded-lg border p-4 ${
-          isComplete
-            ? "bg-green-50 border-green-300"
-            : "bg-orange-50 border-gray-300"
+        className={`rounded-lg border bg-white p-4 ${
+          isComplete ? "border-green-300" : "border-gray-300"
         }`}
         role="status"
         aria-live="polite"
@@ -217,30 +218,37 @@ export default function ProfileEditForm({ userId, readOnly = false }) {
         </div>
       )}
 
-      <PersonalInfo sectionId="profile-personal" userId={userId} ref={personalRef} />
-      <TechnicalExpertise sectionId="profile-expertise" userId={userId} ref={expertiseRef} readOnly={readOnly} />
-      <AreasOfTechnicalExpertise sectionId="profile-areas-expertise" userId={userId} ref={areasRef} />
-      <WorkExperience sectionId="profile-work" userId={userId} ref={workRef} />
-      <Certificates sectionId="profile-certificates" userId={userId} ref={certsRef} />
-      <RelatedWorkExperience sectionId="profile-related" userId={userId} ref={relatedRef} />
-      {/* <ProofDocument sectionId="profile-guarantee" userId={userId} ref={guaranteeRef} /> */}
-      <TermsAndConditions sectionId="profile-terms" userId={userId} ref={termsRef} />
+      <fieldset
+        disabled={readOnly}
+        className={`min-w-0 border-0 p-0 ${
+          readOnly ? "pointer-events-none select-none" : ""
+        }`}
+      >
+        <PersonalInfo sectionId="profile-personal" userId={userId} ref={personalRef} />
+        <TechnicalExpertise sectionId="profile-expertise" userId={userId} ref={expertiseRef} readOnly={readOnly} />
+        <AreasOfTechnicalExpertise sectionId="profile-areas-expertise" userId={userId} ref={areasRef} />
+        <WorkExperience sectionId="profile-work" userId={userId} ref={workRef} readOnly={readOnly} />
+        <Certificates sectionId="profile-certificates" userId={userId} ref={certsRef} />
+        <RelatedWorkExperience sectionId="profile-related" userId={userId} ref={relatedRef} readOnly={readOnly} />
+        {/* <ProofDocument sectionId="profile-guarantee" userId={userId} ref={guaranteeRef} /> */}
+        <TermsAndConditions sectionId="profile-terms" userId={userId} ref={termsRef} readOnly={readOnly} />
 
-      {!readOnly && (
-        <div className="flex justify-end pt-4">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 bg-orange-600 text-white px-8 py-3 rounded-lg hover:bg-orange-700 transition-colors duration-200 font-medium shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {submitting && (
-              <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            )}
-            {submitting ? "Saving..." : "Submit Profile"}
-          </button>
-        </div>
-      )}
+        {!readOnly && (
+          <div className="flex justify-end pt-4">
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="inline-flex items-center justify-center gap-2 bg-orange-600 text-white px-8 py-3 rounded-lg hover:bg-orange-700 transition-colors duration-200 font-medium shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {submitting && (
+                <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              )}
+              {submitting ? "Saving..." : "Submit Profile"}
+            </button>
+          </div>
+        )}
+      </fieldset>
     </div>
   );
 }

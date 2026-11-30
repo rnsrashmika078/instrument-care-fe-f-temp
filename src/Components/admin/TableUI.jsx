@@ -32,6 +32,17 @@ export function SectionCard({ id, title, actions, children }) {
     );
 }
 
+export function DetailRow({ label, value, className = "" }) {
+    return (
+        <div className={`flex items-start gap-2 text-xs ${className}`}>
+            <span className="w-32 shrink-0 font-medium text-gray-500">{label}</span>
+            <span className="min-w-0 flex-1 break-words text-gray-800">
+                {value || "—"}
+            </span>
+        </div>
+    );
+}
+
 export function TableHead({ title, subtitle, actions, className = "" }) {
     return (
         <header
@@ -192,7 +203,7 @@ export function Th({ children, align = "left", className = "" }) {
     return (
         <th
             scope="col"
-            className={`sticky top-0 z-10 whitespace-nowrap border-b border-gray-100 bg-orange-50/95 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-600 backdrop-blur ${
+            className={`sticky top-0 z-10 whitespace-nowrap border-b border-gray-100 bg-orange-50 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-gray-600 ${
                 align === "center"
                     ? "text-center"
                     : align === "right"

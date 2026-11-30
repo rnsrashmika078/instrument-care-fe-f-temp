@@ -2,6 +2,8 @@ import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import { toast } from "react-toastify";
 import { API_BASE } from "../../config";
 import { fileNameFromPath } from "../utils/format";
+import { assetUrl } from "../utils/api";
+import { DetailRow, RecordsBadge } from "../admin/TableUI";
 import SelectedFileChip from "./SelectedFileChip";
 
 const Certificates = forwardRef(function Certificates(
@@ -424,11 +426,17 @@ const [saving, setSaving] = useState(false);
   <div id={sectionId} className="bg-white shadow-md rounded-2xl p-6 space-y-4 border-2 border-gray-200">
     <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
       <h3 className="text-lg font-semibold text-gray-800">Qualification</h3>
-      {sectionErrors.length > 0 && (
-        <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
-          Needs attention
-        </span>
-      )}
+      <div className="flex items-center gap-2">
+        <RecordsBadge
+          count={oldCertificates.length}
+          noun={oldCertificates.length === 1 ? "record" : "records"}
+        />
+        {sectionErrors.length > 0 && (
+          <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
+            Needs attention
+          </span>
+        )}
+      </div>
     </div>
 
     {sectionErrors.length > 0 && (
@@ -470,7 +478,7 @@ const [saving, setSaving] = useState(false);
                 </div>
 
                 <div>
-                  <label className="field-label">Qualification Name</label>
+                  <label className="field-label">Qualification Name <span className="text-red-500">*</span></label>
                   <input
                     name="certificate_name"
                     value={editForm.certificate_name}
@@ -566,23 +574,32 @@ const [saving, setSaving] = useState(false);
             key={cert.id}
             className="border border-gray-200 rounded-lg p-3 bg-white transition hover:bg-gray-50"
           >
-            <p className="font-semibold text-gray-800">{cert.certificate_name}</p>
-            <p className="text-sm text-gray-600">Company Name: {cert.oem_company_name}</p>
-            {cert.offered_institute && (
-              <p className="text-sm text-gray-600">Offered Institute: {cert.offered_institute}</p>
-            )}
-            {cert.qualification_type && (
-              <p className="text-sm text-gray-600">Qualification Type: {cert.qualification_type}</p>
-            )}
-            <p className="text-xs text-gray-500">
-              Effective: {cert.issue_date} | Expiry: {cert.expiry_date}
-            </p>
+            <div className="space-y-2">
+              <DetailRow label="Qualification Name" value={cert.certificate_name} />
+              <DetailRow label="Company Name" value={cert.oem_company_name} />
+              <DetailRow label="Instrument Name" value={cert.instrument_name} />
+              <DetailRow label="Qualification Type" value={cert.qualification_type} />
+              <DetailRow label="Certificate Number" value={cert.certificate_number} />
+              <DetailRow label="Offered Institute" value={cert.offered_institute} />
+              <DetailRow label="Effective Date" value={cert.issue_date} />
+              <DetailRow label="Expiry Date" value={cert.expiry_date} />
+            </div>
             {cert.certificate_file && (
-              <SelectedFileChip
-                name={fileNameFromPath(cert.certificate_file)}
-                path={cert.certificate_file}
-                status="uploaded"
-              />
+              <div className="mt-2">
+                <DetailRow
+                  label="Certificate File"
+                  value={
+                    <a
+                      href={assetUrl(cert.certificate_file)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      {fileNameFromPath(cert.certificate_file)}
+                    </a>
+                  }
+                />
+              </div>
             )}
 
             <div className="mt-2 flex items-center gap-2">
@@ -671,7 +688,7 @@ const [saving, setSaving] = useState(false);
             </div>
 
             <div>
-              <label className="field-label">Qualification Name</label>
+              <label className="field-label">Qualification Name <span className="text-red-500">*</span></label>
               <input
                 name="certificate_name"
                 value={modalForm.certificate_name}

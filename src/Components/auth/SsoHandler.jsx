@@ -21,8 +21,8 @@ function decodeJwt(token) {
 function getDashboardPath(role) {
   const r = Number(role);
   if (r === 1) return "/admin/dashboard";
-  if (r === 10) return "/tech/dashboard";
-  return "/technicians";
+  if (r === 10) return "/tech/profile";
+  return "/";
 }
 
 // The instrument (CodeIgniter) side can ask for a specific portal page after the
@@ -35,7 +35,7 @@ function getRequestedPath(rawTarget) {
 
   const target = `/${String(rawTarget).replace(/^\/+/, "")}`;
 
-    return /^(?:\/user(?:\/[A-Za-z0-9_-]+)*|\/statistics|\/technicians|\/admin(?:\/[A-Za-z0-9_-]+)*)$/.test(
+    return /^(?:\/|\/user(?:\/[A-Za-z0-9_-]+)*|\/tech(?:\/[A-Za-z0-9_-]+)*|\/statistics|\/technicians|\/admin(?:\/[A-Za-z0-9_-]+)*)$/.test(
       target,
     )
       ? target

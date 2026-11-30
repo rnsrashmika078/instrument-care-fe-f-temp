@@ -11,12 +11,11 @@ export default function Technician_Profile() {
     <>
       <Navbar />
 
-      <div className="flex flex-col md:flex-row h-full w-full p-2 md:p-4 gap-4 bg-orange-100">
+      <div className="flex flex-col md:flex-row min-h-screen h-full w-full p-2 md:p-4 gap-4 bg-gradient-to-br from-orange-50/30 to-amber-50/30">
         <Sidebar />
 
-        <main className="flex-1 bg-[#ffffff80] rounded-lg p-4 border-2 border-gray-200">
+        <main className="flex-1">
           <ProfileForm />
-
         </main>
       </div>
 

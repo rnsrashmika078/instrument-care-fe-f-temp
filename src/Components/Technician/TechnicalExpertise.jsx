@@ -2,15 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import Select from "react-select";
 import { toast } from "react-toastify";
 import { API_BASE } from "../../config";
-import {
-  SectionCard,
-  SectionEmpty,
-  TableScroll,
-  Td,
-  Th,
-  Tr,
-} from "../admin/TableUI";
-
+import { RecordsBadge, SectionCard, SectionEmpty } from "../admin/TableUI";
 
 const steps = [
   { label: "Instruments" },
@@ -1433,23 +1425,33 @@ const goBack = () => {
     </div>
   );
 
-  const renderGroupCells = (group, i, asTableUi) => {
-    const Cell = asTableUi ? Td : "td";
-    const cellClass = asTableUi ? "" : "p-3";
+  const renderGroupCells = (group, i, wrapText = false) => {
+    const Cell = "td";
+    const cellClass = wrapText
+      ? "min-w-0 p-3 align-top [overflow-wrap:anywhere]"
+      : "p-3";
     const pillClass = (tone) =>
-      `px-3 py-1 rounded-full ${tone} text-xs font-semibold whitespace-nowrap`;
+      `px-3 py-1 rounded-full ${tone} text-xs font-semibold ${
+        wrapText ? "whitespace-normal [overflow-wrap:anywhere]" : "whitespace-nowrap"
+      }`;
+    const instrumentLabels = group.instruments.flatMap((item) =>
+      String(item.instrument_name || item.custom_category || "")
+        .split(",")
+        .map((label) => label.trim())
+        .filter(Boolean),
+    );
 
     return (
       <>
         <Cell className={cellClass}>
-          {group.instruments.length > 0 ? (
+          {instrumentLabels.length > 0 ? (
             <div className="flex flex-col items-start gap-1.5">
-              {group.instruments.map((it, j) => (
+              {instrumentLabels.map((label, j) => (
                 <span
                   key={j}
                   className={pillClass("bg-orange-100 text-orange-700")}
                 >
-                  {it.instrument_name || it.custom_category}
+                  {label}
                 </span>
               ))}
             </div>
@@ -1584,11 +1586,17 @@ const stepContent = () => {
           id={sectionId}
           title="Areas of Technical Expertise"
           actions={
-            attention ? (
-              <span className="rounded-full border border-red-200 bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600">
-                Needs attention
-              </span>
-            ) : null
+            <div className="flex flex-wrap items-center gap-2">
+              <RecordsBadge
+                count={groupedRows.length}
+                noun={groupedRows.length === 1 ? "record" : "records"}
+              />
+              {attention ? (
+                <span className="rounded-full border border-red-200 bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-600">
+                  Needs attention
+                </span>
+              ) : null}
+            </div>
           }
         >
           {groupedRows.length === 0 ? (
@@ -1597,42 +1605,44 @@ const stepContent = () => {
               message="No Areas of Technical Expertise have been added yet."
             />
           ) : (
-            <TableScroll maxHeight="max-h-[420px]">
-              <thead>
-                <tr>
-                  <Th>Instrument</Th>
-                  <Th>Instrument Category</Th>
-                  <Th>Laboratory Category</Th>
-                  <Th>Instrument Care Category</Th>
+            <table className="w-full table-fixed border-collapse text-left text-sm">
+              <thead className="bg-gray-100 text-gray-700">
+                <tr className="border-b">
+                  <th className="w-1/4 p-3 align-top">Instrument</th>
+                  <th className="w-1/4 p-3 align-top">Instrument Category</th>
+                  <th className="w-1/4 p-3 align-top">Laboratory Category</th>
+                  <th className="w-1/4 p-3 align-top">Instrument Care Category</th>
                 </tr>
               </thead>
               <tbody>
                 {groupedRows.map((group, i) => (
-                  <Tr key={group.key}>{renderGroupCells(group, i, true)}</Tr>
+                  <tr
+                    key={group.key}
+                    className="border-b transition-colors hover:bg-orange-50/50"
+                  >
+                    {renderGroupCells(group, i, true)}
+                  </tr>
                 ))}
               </tbody>
-            </TableScroll>
+            </table>
           )}
         </SectionCard>
       ) : (
-        <div id={sectionId} className="bg-[#ffffff80] rounded-lg shadow-sm p-4 font-poppins border-2 border-gray-200">
+        <div id={sectionId} className="bg-white rounded-lg shadow-sm p-4 font-poppins border-2 border-gray-200">
           <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
             <h2 className="text-lg font-semibold text-gray-800">
-              Areas of Technical Expertise
+              Areas of Technical Expertise <span className="text-red-500">*</span>
             </h2>
             <div className="flex items-center gap-3">
+              <RecordsBadge
+                count={groupedRows.length}
+                noun={groupedRows.length === 1 ? "record" : "records"}
+              />
               {attention && (
                 <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
                   Needs attention
                 </span>
               )}
-              <button
-                type="button"
-                onClick={startEdit}
-                className="inline-flex items-center gap-1 rounded-md border border-orange-200 bg-orange-50 px-3 py-1.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
-              >
-                + Add Areas of Technical Expertise
-              </button>
             </div>
           </div>
 
@@ -1662,11 +1672,19 @@ const stepContent = () => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
+                </table>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={startEdit}
+              className="text-orange-500 text-sm"
+            >
+              + Add Areas of Technical Expertise
+            </button>
+          </div>
+        )}
 
       {isEditing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">

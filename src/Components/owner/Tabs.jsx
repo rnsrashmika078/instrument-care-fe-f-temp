@@ -65,7 +65,7 @@ export default function Tabs() {
 
         <button
           type="button"
-          onClick={() => navigate("/technicians")}
+          onClick={() => navigate("/")}
           aria-label="Back to dashboard"
           title="Back to dashboard"
           className="group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 transition hover:border-gray-300 hover:bg-orange-50 hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-offset-2"

@@ -70,6 +70,7 @@ export default function AllTechnicianTable({ usersData }) {
 
   const [users, setUsers] = useState(initialUsers);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [profileModalEditMode, setProfileModalEditMode] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -87,8 +88,14 @@ export default function AllTechnicianTable({ usersData }) {
     setUsers(usersData || []);
   }, [usersData]);
 
-  const handleOpenModal = (user) => setSelectedUser({ ...user });
-  const handleCloseModal = () => setSelectedUser(null);
+  const handleOpenModal = (user) => {
+    setProfileModalEditMode(false);
+    setSelectedUser({ ...user });
+  };
+  const handleCloseModal = () => {
+    setProfileModalEditMode(false);
+    setSelectedUser(null);
+  };
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this technician?"))
@@ -340,7 +347,7 @@ export default function AllTechnicianTable({ usersData }) {
                 <Th>Email</Th>
                 <Th>Contact</Th>
                 <Th>Organization</Th>
-                <Th>Registered At</Th>
+                <Th>Registered On</Th>
                 <Th>Status</Th>
                 <Th>Supervisor</Th>
                 <Th align="center">Actions</Th>
@@ -490,18 +497,46 @@ export default function AllTechnicianTable({ usersData }) {
 
       {/* UNIFIED VIEW / EDIT MODAL */}
       {selectedUser && (
-        <div className="fixed inset-0 z-50 overflow-y-auto px-4 py-8 flex justify-center bg-gray-900/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto px-4 py-8 flex justify-center bg-gray-900/50">
           <div className="relative mb-auto flex w-full max-w-6xl flex-col rounded-2xl bg-[#f8f9fa] shadow-2xl">
             <button
               onClick={handleCloseModal}
-              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-2xl font-light text-gray-400 shadow-sm transition hover:text-gray-800"
+              className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white text-2xl font-light text-gray-400 shadow-sm transition hover:text-gray-800"
               title="Close"
               aria-label="Close"
             >
               &times;
             </button>
 
-            <ProfileForm userId={selectedUser.user_id} readOnly />
+            <div className="absolute right-16 top-4 z-20 flex rounded-lg bg-white p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setProfileModalEditMode(false)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  profileModalEditMode
+                    ? "text-gray-500 hover:bg-gray-50"
+                    : "bg-orange-500 text-white"
+                }`}
+              >
+                View
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileModalEditMode(true)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  profileModalEditMode
+                    ? "bg-orange-500 text-white"
+                    : "text-gray-500 hover:bg-gray-50"
+                }`}
+              >
+                Edit
+              </button>
+            </div>
+
+            <ProfileForm
+              userId={selectedUser.user_id}
+              readOnly={!profileModalEditMode}
+            />
 
             {/* <div className="mt-6">
               <AreasOfTechnicalExpertiseView
@@ -513,7 +548,7 @@ export default function AllTechnicianTable({ usersData }) {
       )}
 
       {showRegister && (
-        <div className="fixed inset-0 z-50 overflow-y-auto px-4 py-8 flex justify-center bg-gray-900/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 overflow-y-auto px-4 py-8 flex justify-center bg-gray-900/50">
           <div className="relative mb-auto flex w-full max-w-4xl flex-col rounded-2xl bg-white shadow-2xl">
             <button
               onClick={() => setShowRegister(false)}

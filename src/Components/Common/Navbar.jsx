@@ -91,7 +91,7 @@ export default function Navbar() {
     const role = sessionStorage.getItem("role");
     if (role === "1") return "/admin/dashboard";
     if (role === "10") return "/tech/dashboard";
-    return "/technicians";
+    return "/";
   })();
 
   const handleLogout = () => {

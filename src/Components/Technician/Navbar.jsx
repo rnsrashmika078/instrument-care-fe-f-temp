@@ -60,8 +60,7 @@ export default function Navbar({ hideTitle = false, hideClientView = false }) {
   };
 
   const handleClientView = () => {
-    const techId = sessionStorage.getItem("technician_id");
-    navigate(techId ? `/user/view-profile/${techId}` : "/technicians");
+    navigate("/");
   };
 
   const avatar = (userPicture && assetUrl(userPicture)) || profileImage;
@@ -73,7 +72,7 @@ export default function Navbar({ hideTitle = false, hideClientView = false }) {
           {/* LEFT: brand */}
           <button
             type="button"
-            onClick={() => navigate("/technicians")}
+            onClick={() => navigate("/")}
             className="flex flex-shrink-0 items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
             aria-label="Go to dashboard"
           >

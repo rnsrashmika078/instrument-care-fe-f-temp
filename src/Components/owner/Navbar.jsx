@@ -10,7 +10,7 @@ import { HOME_BASE, API_BASE } from "../../config";
 
 const outlineBtn =
   "inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 font-poppins whitespace-nowrap";
-const techViewBtn =
+const dashboardBtn =
   "inline-flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 transition hover:bg-orange-100 hover:text-orange-800 font-poppins whitespace-nowrap";
 const menuLink =
   "flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 transition hover:bg-gray-50 hover:text-gray-900";
@@ -26,6 +26,7 @@ export default function Navbar() {
   const location = useLocation();
 
   const isTechnician = Number(sessionStorage.getItem("role")) === 10;
+  const isAdmin = Number(sessionStorage.getItem("role")) === 1;
   const onMyRequestPage = location.pathname.startsWith("/user/my-request");
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -41,10 +42,10 @@ export default function Navbar() {
 
   const navLinks = [
     {
-      to: "/technicians",
+      to: "/",
       label: "Home",
       title: "Go to home",
-      active: location.pathname === "/technicians",
+      active: location.pathname === "/",
     },
     {
       to: "/user/my-request",
@@ -96,7 +97,7 @@ export default function Navbar() {
           {/* Left: brand */}
           <button
             type="button"
-            onClick={() => navigate("/technicians")}
+            onClick={() => navigate("/")}
             className="flex flex-shrink-0 items-center gap-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
             aria-label="Go to home"
             title="Go to home"
@@ -120,7 +121,7 @@ export default function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={navItem(active)}
                 >
-                  {to === "/technicians" ? <Home className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
+                  {to === "/" ? <Home className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
                   {label}
                 </Link>
               ))}
@@ -129,15 +130,27 @@ export default function Navbar() {
 
           {/* Right: desktop actions */}
           <div className="hidden md:flex md:items-center md:gap-3">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigate("/admin/dashboard")}
+                title="Go to admin dashboard"
+                className={dashboardBtn}
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                Dashboard
+              </button>
+            )}
+
             {isTechnician && (
               <button
                 type="button"
                 onClick={() => navigate("/tech/dashboard")}
-                title="Switch to technician view"
-                className={techViewBtn}
+                title="Go to technician dashboard"
+                className={dashboardBtn}
               >
                 <Wrench className="h-4 w-4" />
-                Tech View
+                Dashboard
               </button>
             )}
 
@@ -192,7 +205,7 @@ export default function Navbar() {
                       NID Home
                     </a>
 
-                    {!isTechnician && (
+                    {!isTechnician && !isAdmin && (
                       <a
                         href={`${HOME_BASE}/dashboard`}
                         onClick={() => setUserOpen(false)}
@@ -270,10 +283,25 @@ export default function Navbar() {
                   aria-current={active ? "page" : undefined}
                   className={navItem(active) + " justify-center"}
                 >
-                  {to === "/technicians" ? <Home className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
+                  {to === "/" ? <Home className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
                   {label}
                 </Link>
               ))}
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate("/admin/dashboard");
+                    closeMenus();
+                  }}
+                  title="Go to admin dashboard"
+                  className={dashboardBtn + " justify-center"}
+                >
+                  <LayoutDashboard className="h-4 w-4" />
+                  Dashboard
+                </button>
+              )}
 
               <a
                 href={`${HOME_BASE}/home`}
@@ -285,7 +313,7 @@ export default function Navbar() {
                 NID Home
               </a>
 
-              {!isTechnician && (
+              {!isTechnician && !isAdmin && (
                 <a
                   href={`${HOME_BASE}/dashboard`}
                   onClick={closeMenus}
@@ -304,11 +332,11 @@ export default function Navbar() {
                     navigate("/tech/dashboard");
                     closeMenus();
                   }}
-                  title="Switch to technician view"
-                  className={techViewBtn + " justify-center"}
+                  title="Go to technician dashboard"
+                  className={dashboardBtn + " justify-center"}
                 >
                   <Wrench className="h-4 w-4" />
-                  Tech View
+                  Dashboard
                 </button>
               )}
 

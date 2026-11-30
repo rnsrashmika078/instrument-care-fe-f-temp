@@ -1,7 +1,29 @@
 import { useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import { API_BASE } from "../../config";
 import { toast } from "react-toastify";
-import { SectionCard, SectionEmpty } from "../admin/TableUI";
+import { DetailRow, RecordsBadge, SectionCard, SectionEmpty } from "../admin/TableUI";
+import { fileNameFromPath } from "../utils/format";
+import { assetUrl } from "../utils/api";
+import SelectedFileChip from "./SelectedFileChip";
+
+const emptyEntry = () => ({
+    organization_name: "",
+    position_title: "",
+    start_date: "",
+    end_date: "",
+    proof_document: null,
+});
+
+const appendEntry = (formData, prefix, data) => {
+    formData.append(`${prefix}[organization_name]`, data.organization_name || "");
+    formData.append(`${prefix}[position_title]`, data.position_title || "");
+    formData.append(`${prefix}[start_date]`, data.start_date || "");
+    formData.append(`${prefix}[end_date]`, data.end_date || "");
+
+    if (data.proof_document instanceof File) {
+        formData.append(`${prefix}[proof_document]`, data.proof_document);
+    }
+};
 
 const WorkExperience = forwardRef(function WorkExperience(
   { userId: userIdProp, technicianId, sectionId = "profile-work", readOnly = false },
@@ -14,22 +36,13 @@ const WorkExperience = forwardRef(function WorkExperience(
 
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
-    const [editForm, setEditForm] = useState({
-        organization_name: "",
-        position_title: "",
-        start_date: "",
-        end_date: "",
-    });
+    const [editForm, setEditForm] = useState(emptyEntry());
+    const [editDoc, setEditDoc] = useState(null);
 
     const [sectionErrors, setSectionErrors] = useState([]);
     const [modalErrors, setModalErrors] = useState({});
     const [showModal, setShowModal] = useState(false);
-    const [modalForm, setModalForm] = useState({
-        organization_name: "",
-        position_title: "",
-        start_date: "",
-        end_date: "",
-    });
+    const [modalForm, setModalForm] = useState(emptyEntry());
 
     const token = sessionStorage.getItem("token");
 
@@ -74,12 +87,7 @@ const WorkExperience = forwardRef(function WorkExperience(
     };
 
     const addRow = () => {
-        setModalForm({
-            organization_name: "",
-            position_title: "",
-            start_date: "",
-            end_date: "",
-        });
+        setModalForm(emptyEntry());
         setModalErrors({});
         setShowModal(true);
     };
@@ -94,9 +102,18 @@ const WorkExperience = forwardRef(function WorkExperience(
         setModalErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
     };
 
+    const handleModalFileChange = (e) => {
+        const file = e.target.files[0] || null;
+        e.target.value = "";
+
+        if (!file) return;
+
+        setModalForm((prev) => ({ ...prev, proof_document: file }));
+    };
+
     // Every add / edit / remove is sent straight away so the list on screen
     // always reflects what is stored, without waiting for "Submit Profile".
-    const persist = async (payload) => {
+    const persist = async (buildFormData) => {
         if (!tech_id || !token) {
             toast.warn("Technician profile is not loaded yet.");
             return false;
@@ -105,24 +122,29 @@ const WorkExperience = forwardRef(function WorkExperience(
         setSaving(true);
 
         try {
+            const formData = new FormData();
+            buildFormData(formData);
+            formData.append("tech_id", tech_id);
+
             const res = await fetch(
                 `${API_BASE}/tech/profile/work/${tech_id}`,
                 {
                     method: "PUT",
+                    body: formData,
                     headers: {
-                        "Content-Type": "application/json",
                         Authorization: `Bearer ${token}`,
                     },
-                    body: JSON.stringify({
-                        work_experience: [],
-                        update_work_experience: [],
-                        remove_work_experience: [],
-                        ...payload,
-                    }),
                 },
             );
 
-            const result = await res.json();
+            const text = await res.text();
+            let result = {};
+
+            try {
+                result = text ? JSON.parse(text) : {};
+            } catch {
+                result = { message: text };
+            }
 
             if (res.ok) {
                 await fetchTechnicianWorkExperience();
@@ -130,7 +152,9 @@ const WorkExperience = forwardRef(function WorkExperience(
             }
 
             console.error(" API Error:", result);
-            toast.error("Failed to update Past Employment");
+            toast.error(
+                result.message || result.error || "Failed to update Past Employment",
+            );
             return false;
         } catch (err) {
             console.error(" Error updating Past Employment:", err);
@@ -161,15 +185,14 @@ const WorkExperience = forwardRef(function WorkExperience(
             return;
         }
 
-        const ok = await persist({
-            work_experience: [
-                {
-                    organization_name: org,
-                    position_title: pos,
-                    start_date: modalForm.start_date,
-                    end_date: modalForm.end_date,
-                },
-            ],
+        const ok = await persist((formData) => {
+            appendEntry(formData, "work_experience[0]", {
+                organization_name: org,
+                position_title: pos,
+                start_date: modalForm.start_date,
+                end_date: modalForm.end_date,
+                proof_document: modalForm.proof_document,
+            });
         });
 
         if (ok) {
@@ -181,7 +204,17 @@ const WorkExperience = forwardRef(function WorkExperience(
 
     const startEdit = (exp) => {
         setEditingId(exp.id);
+        setEditDoc(
+            exp.proof_document
+                ? {
+                    name: fileNameFromPath(exp.proof_document),
+                    path: exp.proof_document,
+                    status: "uploaded",
+                }
+                : null,
+        );
         setEditForm({
+            ...emptyEntry(),
             organization_name: exp.organization_name || "",
             position_title: exp.position_title || "",
             start_date: exp.start_date || "",
@@ -191,12 +224,8 @@ const WorkExperience = forwardRef(function WorkExperience(
 
     const cancelEdit = () => {
         setEditingId(null);
-        setEditForm({
-            organization_name: "",
-            position_title: "",
-            start_date: "",
-            end_date: "",
-        });
+        setEditDoc(null);
+        setEditForm(emptyEntry());
     };
 
     const handleEditFormChange = (e) => {
@@ -206,12 +235,50 @@ const WorkExperience = forwardRef(function WorkExperience(
         }));
     };
 
+    const handleEditFileChange = (e) => {
+        const file = e.target.files[0] || null;
+        e.target.value = "";
+
+        if (!file) return;
+
+        setEditForm((prev) => ({ ...prev, proof_document: file }));
+        setEditDoc({ name: file.name, size: file.size, status: "pending" });
+    };
+
+    const saveEdit = async () => {
+        const org = editForm.organization_name.trim();
+        const pos = editForm.position_title.trim();
+
+        if (!org || !pos || !editForm.start_date) {
+            toast.error("Please fill Organization, Position and Start Date");
+            return;
+        }
+
+        const ok = await persist((formData) => {
+            formData.append("update_work_experience[0][id]", editingId);
+            appendEntry(formData, "update_work_experience[0]", {
+                organization_name: org,
+                position_title: pos,
+                start_date: editForm.start_date,
+                end_date: editForm.end_date,
+                proof_document: editForm.proof_document,
+            });
+        });
+
+        if (ok) {
+            cancelEdit();
+            toast.success("Employment updated");
+        }
+    };
+
     const removeEntry = async (id) => {
         if (!window.confirm("Remove this employment entry?")) return;
 
         if (editingId === id) cancelEdit();
 
-        const ok = await persist({ remove_work_experience: [id] });
+        const ok = await persist((formData) => {
+            formData.append("remove_work_experience[]", id);
+        });
 
         if (ok) {
             toast.success("Employment removed");
@@ -254,7 +321,16 @@ const WorkExperience = forwardRef(function WorkExperience(
 
     if (readOnly) {
         return (
-            <SectionCard id={sectionId} title="Past Employment">
+            <SectionCard
+                id={sectionId}
+                title="Past Employment"
+                actions={
+                    <RecordsBadge
+                        count={oldExperience.length}
+                        noun={oldExperience.length === 1 ? "record" : "records"}
+                    />
+                }
+            >
                 {oldExperience.length === 0 ? (
                     <SectionEmpty
                         title="No past employment"
@@ -267,16 +343,31 @@ const WorkExperience = forwardRef(function WorkExperience(
                                 key={exp.id}
                                 className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-gray-300"
                             >
-                                <p className="text-sm font-semibold text-gray-900">
-                                    {exp.organization_name || "—"}
-                                </p>
-                                <p className="mt-1 text-sm text-gray-600">
-                                    {exp.position_title || "—"}
-                                </p>
-                                <p className="mt-1 text-xs text-gray-500">
-                                    {exp.years_of_experience ?? "—"} years experience (
-                                    {exp.start_date || "—"} to {exp.end_date || "Present"})
-                                </p>
+                                <DetailRow label="Organization" value={exp.organization_name} />
+                                <DetailRow label="Position/Role" value={exp.position_title} />
+                                <DetailRow label="Start Date" value={exp.start_date} />
+                                <DetailRow label="End Date" value={exp.end_date || "Present"} />
+                                <DetailRow
+                                    label="Experience"
+                                    value={`${exp.years_of_experience ?? "—"} years`}
+                                />
+                                {exp.proof_document && (
+                                    <div className="mt-2">
+                                        <DetailRow
+                                            label="Service Letter / Document"
+                                            value={
+                                                <a
+                                                    href={assetUrl(exp.proof_document)}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="font-medium text-blue-600 hover:underline"
+                                                >
+                                                    {fileNameFromPath(exp.proof_document)}
+                                                </a>
+                                            }
+                                        />
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -287,15 +378,44 @@ const WorkExperience = forwardRef(function WorkExperience(
 
     const inputCls = "input";
 
+    const proofDocumentField = (current, onFileChange) => (
+        <div className="sm:col-span-2">
+            <label className="field-label">Service Letter / Document</label>
+            {current && (
+                <SelectedFileChip
+                    name={current.name}
+                    size={current.size}
+                    path={current.path}
+                    status={current.status}
+                />
+            )}
+            <label className="cursor-pointer inline-flex items-center gap-2 bg-orange-100 text-orange-700 px-3 py-2 rounded-md text-sm hover:bg-orange-200">
+                {current ? "Change File" : "Choose File"}
+                <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                    onChange={onFileChange}
+                    className="hidden"
+                />
+            </label>
+        </div>
+    );
+
     return (
         <div id={sectionId} className="scroll-mt-24 bg-white shadow-md rounded-2xl p-6 space-y-4 border-2 border-gray-200">
             <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-100">
                 <h3 className="text-lg font-semibold text-gray-800">Past Employment</h3>
-                {sectionErrors.length > 0 && (
-                    <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
-                        Needs attention
-                    </span>
-                )}
+                <div className="flex items-center gap-2">
+                    <RecordsBadge
+                        count={oldExperience.length}
+                        noun={oldExperience.length === 1 ? "record" : "records"}
+                    />
+                    {sectionErrors.length > 0 && (
+                        <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
+                            Needs attention
+                        </span>
+                    )}
+                </div>
             </div>
 
             {sectionErrors.length > 0 && (
@@ -318,7 +438,7 @@ const WorkExperience = forwardRef(function WorkExperience(
                                     name="organization_name"
                                     value={editForm.organization_name}
                                     onChange={handleEditFormChange}
-                                    placeholder="Organization"
+                                    placeholder="Organization *"
                                     className={inputCls}
                                 />
 
@@ -326,12 +446,12 @@ const WorkExperience = forwardRef(function WorkExperience(
                                     name="position_title"
                                     value={editForm.position_title}
                                     onChange={handleEditFormChange}
-                                    placeholder="Position/Role"
+                                    placeholder="Position/Role *"
                                     className={inputCls}
                                 />
 
                                 <div>
-                                    <label className="field-label">Start Date</label>
+                                    <label className="field-label">Start Date <span className="text-red-500">*</span></label>
                                     <input
                                         name="start_date"
                                         value={editForm.start_date}
@@ -353,15 +473,17 @@ const WorkExperience = forwardRef(function WorkExperience(
                                 </div>
                             </div>
 
+                            {proofDocumentField(editDoc, handleEditFileChange)}
+
                             <div className="flex items-center gap-3 sm:col-span-2">
-<button
-              type="button"
-              onClick={handleModalAdd}
-              disabled={saving}
-              className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
-            >
-              {saving ? "Adding..." : "Add"}
-            </button>
+                                <button
+                                    type="button"
+                                    onClick={saveEdit}
+                                    disabled={saving}
+                                    className="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
+                                >
+                                    {saving ? "Saving..." : "Save"}
+                                </button>
                                 <button
                                     type="button"
                                     onClick={cancelEdit}
@@ -374,22 +496,41 @@ const WorkExperience = forwardRef(function WorkExperience(
                     );
                 }
 
-                return (
-                    <div
-                        key={exp.id}
-                        className="border border-gray-200 rounded-lg p-3 bg-white transition hover:bg-gray-50"
-                    >
-                        <p className="font-medium text-gray-800">
-                            {exp.organization_name}
-                        </p>
+                    return (
+                        <div
+                            key={exp.id}
+                            className="border border-gray-200 rounded-lg p-3 bg-white transition hover:bg-gray-50"
+                        >
+                            <div className="space-y-2">
+                                <DetailRow label="Organization" value={exp.organization_name} />
+                                <DetailRow label="Position/Role" value={exp.position_title} />
+                                <DetailRow label="Start Date" value={exp.start_date} />
+                                <DetailRow label="End Date" value={exp.end_date || "Present"} />
+                                <DetailRow
+                                    label="Experience"
+                                    value={`${exp.years_of_experience ?? "—"} years`}
+                                />
+                            </div>
 
-                        <p className="text-sm text-gray-600">{exp.position_title}</p>
+                            {exp.proof_document && (
+                                <div className="mt-2">
+                                    <DetailRow
+                                        label="Service Letter / Document"
+                                        value={
+                                            <a
+                                                href={assetUrl(exp.proof_document)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="font-medium text-blue-600 hover:underline"
+                                            >
+                                                {fileNameFromPath(exp.proof_document)}
+                                            </a>
+                                        }
+                                    />
+                                </div>
+                            )}
 
-                        <p className="text-xs text-gray-500">
-                            {exp.years_of_experience} years experience ({exp.start_date} to {exp.end_date || "Present"})
-                        </p>
-
-                        {!readOnly && (
+                            {!readOnly && (
                         <div className="mt-2 flex items-center gap-2">
                             <button
                                 type="button"
@@ -461,7 +602,7 @@ const WorkExperience = forwardRef(function WorkExperience(
                                     name="organization_name"
                                     value={modalForm.organization_name}
                                     onChange={handleModalChange}
-                                    placeholder="Organization"
+                                    placeholder="Organization *"
                                     className={inputCls}
                                 />
                                 {modalErrors.organization_name && (
@@ -476,7 +617,7 @@ const WorkExperience = forwardRef(function WorkExperience(
                                     name="position_title"
                                     value={modalForm.position_title}
                                     onChange={handleModalChange}
-                                    placeholder="Position/Role"
+                                    placeholder="Position/Role *"
                                     className={inputCls}
                                 />
                                 {modalErrors.position_title && (
@@ -487,7 +628,7 @@ const WorkExperience = forwardRef(function WorkExperience(
                             </div>
 
                             <div>
-                                <label className="field-label">Start Date</label>
+                                <label className="field-label">Start Date <span className="text-red-500">*</span></label>
                                 <input
                                     name="start_date"
                                     value={modalForm.start_date}
@@ -512,6 +653,17 @@ const WorkExperience = forwardRef(function WorkExperience(
                                     className={inputCls}
                                 />
                             </div>
+
+                            {proofDocumentField(
+                                modalForm.proof_document
+                                    ? {
+                                        name: modalForm.proof_document.name,
+                                        size: modalForm.proof_document.size,
+                                        status: "pending",
+                                    }
+                                    : null,
+                                handleModalFileChange,
+                            )}
                         </div>
 
                         <div className="mt-6 flex justify-end gap-3">

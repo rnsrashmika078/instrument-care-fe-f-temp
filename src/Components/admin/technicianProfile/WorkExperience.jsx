@@ -2,6 +2,7 @@ import { fetchWithAuth } from "../../utils/api";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import { API_BASE } from "../../../config";
+import { assetUrl } from "../../utils/api";
 
 export default function WorkExperience({ userId }) {
   const token = sessionStorage.getItem("token");
@@ -129,6 +130,17 @@ export default function WorkExperience({ userId }) {
               {exp.years_of_experience} years experience ( {exp.start_date} to{" "}
               {exp.end_date} )
             </p>
+
+            {exp.proof_document && (
+              <a
+                href={assetUrl(exp.proof_document)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-block text-xs font-medium text-blue-600 hover:underline"
+              >
+                View proof document
+              </a>
+            )}
           </div>
         ))}
       </div>

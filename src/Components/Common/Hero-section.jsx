@@ -8,7 +8,7 @@ export default function Hero() {
   const handleFindTechnician = () => {
     const userId = sessionStorage.getItem("user_id");
     if (userId) {
-      navigate("/technicians");
+      navigate("/");
     } else {
       navigate("/auth/login");
     }

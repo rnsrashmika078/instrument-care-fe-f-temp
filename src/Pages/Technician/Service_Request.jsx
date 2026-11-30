@@ -56,7 +56,7 @@ export default function Service_Request() {
       <Navbar />
 
       {/* Background Image Wrapper */}
-      <div className="flex flex-col md:flex-row h-full w-full p-2 md:p-4 gap-4 bg-orange-100">
+      <div className="flex flex-col md:flex-row min-h-screen h-full w-full p-2 md:p-4 gap-4 bg-gradient-to-br from-orange-50/30 to-amber-50/30">
         {/* Sidebar */}
         <Sidebar />
 

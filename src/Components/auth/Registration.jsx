@@ -115,7 +115,7 @@ export default function NewUserRegistration() {
       console.log(result);
 
       if (result.status === "success") {
-        navigate("/technicians");
+        navigate("/");
       } else {
         setError("Registration failed. Please check your details.");
       }

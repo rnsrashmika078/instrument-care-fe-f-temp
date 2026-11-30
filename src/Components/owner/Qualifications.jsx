@@ -1,18 +1,8 @@
 import { useEffect, useState } from "react";
 import { assetUrl } from "../utils/api";
+import { fileNameFromPath } from "../utils/format";
 import { API_BASE } from "../../config";
-import { SectionCard, SectionEmpty } from "../admin/TableUI";
-
-function DetailRow({ label, value }) {
-  return (
-    <div className="flex items-start gap-2 text-xs">
-      <span className="w-32 flex-shrink-0 font-medium text-gray-500">{label}</span>
-      <span className="min-w-0 flex-1 text-gray-800">{value || "—"}</span>
-    </div>
-  );
-}
-
-const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : "—");
+import { DetailRow, RecordsBadge, SectionCard, SectionEmpty } from "../admin/TableUI";
 
 /**
  * Full-width Qualifications section for the read-only profile view. The data
@@ -53,12 +43,13 @@ export default function Qualifications({ technicianId, id = "profile-qualificati
   return (
     <SectionCard
       id={id}
-      title="Qualifications"
+      title="Qualification"
       actions={
         !loading && items.length > 0 ? (
-          <span className="text-xs font-medium text-gray-500">
-            {items.length} {items.length === 1 ? "entry" : "entries"}
-          </span>
+          <RecordsBadge
+            count={items.length}
+            noun={items.length === 1 ? "record" : "records"}
+          />
         ) : null
       }
     >
@@ -69,43 +60,36 @@ export default function Qualifications({ technicianId, id = "profile-qualificati
           {items.map((c, i) => (
             <article
               key={c.id || i}
-              className="rounded-lg border border-gray-200 p-4 transition hover:border-gray-300 hover:shadow-sm"
+              className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-gray-300 hover:bg-gray-50"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h4 className="text-sm font-semibold text-gray-900">
-                    {c.certificate_name || "—"}
-                  </h4>
-                  <span className="mt-1.5 inline-block rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-medium text-gray-600">
-                    {c.qualification_type || "—"}
-                  </span>
-                </div>
-
-                {c.certificate_file && (
-                  <a
-                    href={assetUrl(c.certificate_file)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-shrink-0 inline-flex items-center gap-1 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-gray-50"
-                  >
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                    View proof
-                  </a>
-                )}
-              </div>
-
-              <div className="mt-3 space-y-1.5 border-t border-gray-100 pt-3">
+              <div className="space-y-2">
+                <DetailRow label="Qualification Name" value={c.certificate_name} />
                 <DetailRow label="Company Name" value={c.oem_company_name} />
                 <DetailRow label="Instrument Name" value={c.instrument_name} />
-                <DetailRow label="Qualification" value={c.certificate_name} />
+                <DetailRow label="Qualification Type" value={c.qualification_type} />
                 <DetailRow label="Certificate Number" value={c.certificate_number} />
                 <DetailRow label="Offered Institute" value={c.offered_institute} />
-                <DetailRow label="Effective Date" value={formatDate(c.issue_date)} />
-                <DetailRow label="Expiry Date" value={formatDate(c.expiry_date)} />
+                <DetailRow label="Effective Date" value={c.issue_date} />
+                <DetailRow label="Expiry Date" value={c.expiry_date} />
               </div>
+
+              {c.certificate_file && (
+                <div className="mt-2">
+                  <DetailRow
+                    label="Certificate File"
+                    value={
+                      <a
+                        href={assetUrl(c.certificate_file)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-blue-600 hover:underline"
+                      >
+                        {fileNameFromPath(c.certificate_file)}
+                      </a>
+                    }
+                  />
+                </div>
+              )}
             </article>
           ))}
         </div>

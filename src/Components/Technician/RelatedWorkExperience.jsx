@@ -5,14 +5,7 @@ import { formatPhone } from "../utils/phone";
 import { fileNameFromPath } from "../utils/format";
 import { assetUrl } from "../utils/api";
 import SelectedFileChip from "./SelectedFileChip";
-import {
-  SectionCard,
-  SectionEmpty,
-  TableScroll,
-  Td,
-  Th,
-  Tr,
-} from "../admin/TableUI";
+import { DetailRow, RecordsBadge, SectionCard, SectionEmpty } from "../admin/TableUI";
 
 const SERVICE_TYPES = [
     "Instrument Installation",
@@ -29,8 +22,26 @@ const SERVICE_TYPES = [
 const STANDARD_SERVICE_TYPES = SERVICE_TYPES.slice(0, -1);
 const OTHER_SERVICE_TYPE = SERVICE_TYPES[SERVICE_TYPES.length - 1];
 
+const OTHER_PROOF_TYPE = "Other";
+
+const PROOF_DOCUMENT_TYPES = [
+    "Service Confirmation Certificate / Letter",
+    "Job Award Letter",
+    "Letter of Appreciation",
+    "Any Other Letter from Client",
+    "Installation/Commissioning Report",
+    "Calibration Certificate",
+    "Copy of Previous Service Agreements / Contracts",
+    OTHER_PROOF_TYPE,
+];
+
 const isCustomServiceType = (value) =>
     !!value && !STANDARD_SERVICE_TYPES.includes(value);
+
+const resolveProofTitle = (form) =>
+    form.proof_document_title === OTHER_PROOF_TYPE
+        ? (form.custom_proof_title || "").trim()
+        : (form.proof_document_title || "").trim();
 
 const emptyEntry = () => ({
     service_type: "",
@@ -39,6 +50,7 @@ const emptyEntry = () => ({
     client_contact: "",
     service_completion_month_year: "",
     proof_document_title: "",
+    custom_proof_title: "",
     proof_document: null,
 });
 
@@ -131,8 +143,18 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
     };
 
     const handleModalChange = (e) => {
-        setModalForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-        setModalErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
+        const { name, value } = e.target;
+        setModalForm((prev) => ({
+            ...prev,
+            [name]: value,
+            ...(name === "proof_document_title" && !value
+                ? { proof_document: null }
+                : {}),
+            ...(name === "proof_document_title" && value !== OTHER_PROOF_TYPE
+                ? { custom_proof_title: "" }
+                : {}),
+        }));
+        setModalErrors((prev) => ({ ...prev, [name]: undefined }));
     };
 
     const handleModalFileChange = (e) => {
@@ -223,6 +245,12 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
         if (!modalForm.service_completion_month_year) {
             errors.service_completion_month_year = "Service completion date is required.";
         }
+        if (
+            modalForm.proof_document_title === OTHER_PROOF_TYPE &&
+            !(modalForm.custom_proof_title || "").trim()
+        ) {
+            errors.custom_proof_title = "Document Type is required.";
+        }
 
         if (Object.keys(errors).length > 0) {
             setModalErrors(errors);
@@ -237,7 +265,7 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                 client_contact: contact,
                 service_completion_month_year:
                     modalForm.service_completion_month_year,
-                proof_document_title: modalForm.proof_document_title.trim(),
+                proof_document_title: resolveProofTitle(modalForm),
                 proof_document: modalForm.proof_document,
             });
         });
@@ -260,6 +288,9 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                 }
                 : null,
         );
+        const storedProofTitle = entry.proof_document_title || "";
+        const customProof = storedProofTitle && !PROOF_DOCUMENT_TYPES.includes(storedProofTitle);
+
         setEditForm({
             service_type: entry.service_type || "",
             client_name: entry.client_name || "",
@@ -267,7 +298,8 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
             client_contact: entry.client_contact || "",
             service_completion_month_year:
                 entry.service_completion_month_year || "",
-            proof_document_title: entry.proof_document_title || "",
+            proof_document_title: customProof ? OTHER_PROOF_TYPE : storedProofTitle,
+            custom_proof_title: customProof ? storedProofTitle : "",
             proof_document: null,
         });
     };
@@ -279,9 +311,16 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
     };
 
     const handleEditFormChange = (e) => {
+        const { name, value } = e.target;
         setEditForm((prev) => ({
             ...prev,
-            [e.target.name]: e.target.value,
+            [name]: value,
+            ...(name === "proof_document_title" && !value
+                ? { proof_document: null }
+                : {}),
+            ...(name === "proof_document_title" && value !== OTHER_PROOF_TYPE
+                ? { custom_proof_title: "" }
+                : {}),
         }));
     };
 
@@ -304,6 +343,13 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
             toast.error("Please fill Service Type and Client Name");
             return;
         }
+        if (
+            editForm.proof_document_title === OTHER_PROOF_TYPE &&
+            !(editForm.custom_proof_title || "").trim()
+        ) {
+            toast.error("Document Type is required when Other is selected.");
+            return;
+        }
 
         const ok = await persist((formData) => {
             formData.append("update_related_work_experiences[0][id]", editingId);
@@ -314,7 +360,7 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                 client_contact: editForm.client_contact.trim(),
                 service_completion_month_year:
                     editForm.service_completion_month_year,
-                proof_document_title: editForm.proof_document_title.trim(),
+                proof_document_title: resolveProofTitle(editForm),
                 proof_document: editForm.proof_document,
             });
         });
@@ -373,68 +419,68 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
 
     if (readOnly) {
         return (
-            <SectionCard id={sectionId} title="Related Work Experience">
+            <SectionCard
+                id={sectionId}
+                title="Related Work Experience"
+                actions={
+                    <RecordsBadge
+                        count={oldEntries.length}
+                        noun={oldEntries.length === 1 ? "record" : "records"}
+                    />
+                }
+            >
                 {oldEntries.length === 0 ? (
                     <SectionEmpty
                         title="No related work experience"
                         message="No related work experience has been added yet."
                     />
                 ) : (
-                    <TableScroll maxHeight="max-h-[420px]">
-                        <thead>
-                            <tr>
-                                <Th>Service Type</Th>
-                                <Th>Client</Th>
-                                <Th>Contact</Th>
-                                <Th>Completed</Th>
-                                <Th>Proof</Th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {oldEntries.map((entry, i) => {
-                                const proofUrl = entry.proof_document
-                                    ? assetUrl(entry.proof_document)
-                                    : null;
+                    <div className="space-y-3">
+                        {oldEntries.map((entry, i) => {
+                            const proofUrl = entry.proof_document
+                                ? assetUrl(entry.proof_document)
+                                : null;
 
-                                return (
-                                    <Tr key={entry.id || i}>
-                                        <Td>{entry.service_type || "—"}</Td>
-                                        <Td>
-                                            <span className="block font-medium text-gray-900">
-                                                {entry.client_name || "—"}
-                                            </span>
-                                            <span className="block text-xs text-gray-500">
-                                                {entry.client_email || "—"}
-                                            </span>
-                                        </Td>
-                                        <Td>{formatPhone(entry.client_contact) || "—"}</Td>
-                                        <Td>
-                                            {entry.service_completion_month_year || "—"}
-                                            {entry.proof_document_title ? (
-                                                <span className="mt-1 block text-xs text-gray-500">
-                                                    {entry.proof_document_title}
-                                                </span>
-                                            ) : null}
-                                        </Td>
-                                        <Td>
-                                            {proofUrl ? (
-                                                <a
-                                                    href={proofUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-sm font-medium text-blue-600 hover:underline"
-                                                >
-                                                    View proof
-                                                </a>
-                                            ) : (
-                                                "—"
-                                            )}
-                                        </Td>
-                                    </Tr>
-                                );
-                            })}
-                        </tbody>
-                    </TableScroll>
+                            return (
+                                <div
+                                    key={entry.id || i}
+                                    className="rounded-lg border border-gray-200 bg-white p-4 transition hover:border-gray-300"
+                                >
+                                    <div className="space-y-2">
+                                        <DetailRow label="Service Type" value={entry.service_type} />
+                                        <DetailRow label="Client" value={entry.client_name} />
+                                        <DetailRow label="Email" value={entry.client_email} />
+                                        <DetailRow label="Contact" value={formatPhone(entry.client_contact)} />
+                                        <DetailRow
+                                            label="Completed"
+                                            value={entry.service_completion_month_year}
+                                        />
+                                        {entry.proof_document ? (
+                                            <DetailRow
+                                                label="Proof Document"
+                                                value={
+                                                    <a
+                                                        href={proofUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="font-medium text-blue-600 hover:underline"
+                                                    >
+                                                        {entry.proof_document_title ||
+                                                            fileNameFromPath(entry.proof_document)}
+                                                    </a>
+                                                }
+                                            />
+                                        ) : entry.proof_document_title ? (
+                                            <DetailRow
+                                                label="Proof Document"
+                                                value={entry.proof_document_title}
+                                            />
+                                        ) : null}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
                 )}
             </SectionCard>
         );
@@ -479,30 +525,73 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
     };
 
     const proofDocumentField = (
+        selectedType,
+        onTypeChange,
         current,
         onFileChange,
         onRemove,
+        customValue,
+        onCustomChange,
+        customError,
     ) => (
         <div className="sm:col-span-2">
-            <label className="field-label">Proof Document (if any)</label>
-            {current && (
-                <SelectedFileChip
-                    name={current.name}
-                    size={current.size}
-                    path={current.path}
-                    status={current.status}
-                    onRemove={onRemove}
-                />
+            <label className="field-label">Proof Document</label>
+            <select
+                name="proof_document_title"
+                value={selectedType || ""}
+                onChange={onTypeChange}
+                className={inputCls}
+            >
+                <option value="">Select Document Type</option>
+                {PROOF_DOCUMENT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                        {type}
+                    </option>
+                ))}
+                {selectedType && !PROOF_DOCUMENT_TYPES.includes(selectedType) && (
+                    <option value={selectedType}>{selectedType}</option>
+                )}
+            </select>
+            {selectedType === OTHER_PROOF_TYPE && (
+                <div className="mt-2">
+                    <label className="field-label">
+                        Document Type <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        name="custom_proof_title"
+                        value={customValue || ""}
+                        onChange={onCustomChange}
+                        placeholder="Enter document type"
+                        className={inputCls}
+                    />
+                    {customError && (
+                        <p className="mt-1 text-xs text-red-600">{customError}</p>
+                    )}
+                </div>
             )}
-            <label className="cursor-pointer inline-flex items-center gap-2 bg-orange-100 text-orange-700 px-3 py-2 rounded-md text-sm hover:bg-orange-200">
-                {current ? "Change File" : "Choose File"}
-                <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                    onChange={onFileChange}
-                    className="hidden"
-                />
-            </label>
+            {selectedType && (
+                <div className="mt-2">
+                    {current && (
+                        <SelectedFileChip
+                            name={current.name}
+                            size={current.size}
+                            path={current.path}
+                            status={current.status}
+                            onRemove={onRemove}
+                        />
+                    )}
+                    <label className="cursor-pointer inline-flex items-center gap-2 bg-orange-100 text-orange-700 px-3 py-2 rounded-md text-sm hover:bg-orange-200">
+                        {current ? "Change File" : "Choose File"}
+                        <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                            onChange={onFileChange}
+                            className="hidden"
+                        />
+                    </label>
+                </div>
+            )}
         </div>
     );
 
@@ -513,14 +602,20 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                     Related Work Experience
                     <span className="text-sm font-normal text-gray-400">
                         {" "}
-                        (if any)
+                        (If Any)
                     </span>
                 </h3>
-                {sectionErrors.length > 0 && (
-                    <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
-                        Needs attention
-                    </span>
-                )}
+                <div className="flex items-center gap-2">
+                    <RecordsBadge
+                        count={oldEntries.length}
+                        noun={oldEntries.length === 1 ? "record" : "records"}
+                    />
+                    {sectionErrors.length > 0 && (
+                        <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-600 border border-red-200">
+                            Needs attention
+                        </span>
+                    )}
+                </div>
             </div>
 
             {sectionErrors.length > 0 && (
@@ -607,22 +702,15 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                                         />
                                     </div>
 
-                                    <div>
-                                        <label className="field-label">
-                                            Proof Document Title
-                                        </label>
-                                        <input
-                                            name="proof_document_title"
-                                            value={editForm.proof_document_title}
-                                            onChange={handleEditFormChange}
-                                            placeholder="e.g. Service Completion Letter"
-                                            className={inputCls}
-                                        />
-                                    </div>
-
                                     {proofDocumentField(
+                                        editForm.proof_document_title,
+                                        handleEditFormChange,
                                         editDoc,
                                         handleEditFileChange,
+                                        undefined,
+                                        editForm.custom_proof_title,
+                                        handleEditFormChange,
+                                        null,
                                     )}
                                 </div>
 
@@ -652,48 +740,37 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                             key={entry.id}
                             className="border border-gray-200 rounded-lg p-3 bg-white transition hover:bg-gray-50"
                         >
-                            <div className="flex items-center justify-between gap-3">
-                                <p className="font-medium text-gray-800">
-                                    {entry.client_name || entry.service_type}
-                                </p>
-
-                                {entry.service_type && (
-                                    <span className="px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold whitespace-nowrap">
-                                        {entry.service_type}
-                                    </span>
-                                )}
-                            </div>
-
-                            <p className="text-sm text-gray-600">
-                                {[entry.client_email, formatPhone(entry.client_contact)]
-                                    .filter(Boolean)
-                                    .join("  |  ") || "No contact details"}
-                            </p>
-
-                            <p className="text-xs text-gray-500">
-                                Completed: {entry.service_completion_month_year || "—"}
-                            </p>
-
-                            {entry.proof_document && (
-                                <div className="mt-2">
-                                    <p className="text-xs text-gray-500 mb-1">
-                                        {entry.proof_document_title
-                                            ? `Proof Document (if any): ${entry.proof_document_title}`
-                                            : "Proof Document (if any)"}
-                                    </p>
-                                    <SelectedFileChip
-                                        name={fileNameFromPath(entry.proof_document)}
-                                        path={entry.proof_document}
-                                        status="uploaded"
+                            <div className="space-y-2">
+                                <DetailRow label="Service Type" value={entry.service_type} />
+                                <DetailRow label="Client" value={entry.client_name} />
+                                <DetailRow label="Email" value={entry.client_email} />
+                                <DetailRow label="Contact" value={formatPhone(entry.client_contact)} />
+                                <DetailRow
+                                    label="Completed"
+                                    value={entry.service_completion_month_year}
+                                />
+                                {entry.proof_document ? (
+                                    <DetailRow
+                                        label="Proof Document"
+                                        value={
+                                            <a
+                                                href={assetUrl(entry.proof_document)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="font-medium text-blue-600 hover:underline"
+                                            >
+                                                {entry.proof_document_title ||
+                                                    fileNameFromPath(entry.proof_document)}
+                                            </a>
+                                        }
                                     />
-                                </div>
-                            )}
-
-                            {!entry.proof_document && entry.proof_document_title && (
-                                <p className="mt-2 text-xs text-gray-500">
-                                    Proof Document (if any): {entry.proof_document_title}
-                                </p>
-                            )}
+                                ) : entry.proof_document_title ? (
+                                    <DetailRow
+                                        label="Proof Document"
+                                        value={entry.proof_document_title}
+                                    />
+                                ) : null}
+                            </div>
 
                             <div className="mt-2 flex items-center gap-2">
                                 <button
@@ -840,20 +917,9 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                                     )}
                                 </div>
 
-                            <div>
-                                <label className="field-label">
-                                    Proof Document Title
-                                </label>
-                                <input
-                                    name="proof_document_title"
-                                    value={modalForm.proof_document_title}
-                                    onChange={handleModalChange}
-                                    placeholder="e.g. Service Completion Letter"
-                                    className={inputCls}
-                                />
-                            </div>
-
                             {proofDocumentField(
+                                modalForm.proof_document_title,
+                                handleModalChange,
                                 modalForm.proof_document,
                                 handleModalFileChange,
                                 () =>
@@ -861,6 +927,9 @@ const RelatedWorkExperience = forwardRef(function RelatedWorkExperience(
                                         ...prev,
                                         proof_document: null,
                                     })),
+                                modalForm.custom_proof_title,
+                                handleModalChange,
+                                modalErrors.custom_proof_title,
                             )}
                         </div>
 

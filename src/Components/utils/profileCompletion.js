@@ -1,5 +1,6 @@
 const STORAGE_KEY = "tech_profile_completion";
 const EVENT_NAME = "tech-profile-completion";
+const INSTITUTE_EVENT_NAME = "tech-profile-institute-status";
 
 export function publishProfileCompletion(percent) {
   const value = Math.max(0, Math.min(100, Math.round(percent)));
@@ -41,4 +42,19 @@ export function onProfileCompletion(handler) {
     window.removeEventListener(EVENT_NAME, listener);
     window.removeEventListener("storage", onStorage);
   };
+}
+
+export function publishInstituteStatus(hasInstitute) {
+  window.dispatchEvent(
+    new CustomEvent(INSTITUTE_EVENT_NAME, {
+      detail: { hasInstitute: Boolean(hasInstitute) },
+    }),
+  );
+}
+
+export function onInstituteStatus(handler) {
+  const listener = (e) => handler(Boolean(e.detail?.hasInstitute));
+  window.addEventListener(INSTITUTE_EVENT_NAME, listener);
+
+  return () => window.removeEventListener(INSTITUTE_EVENT_NAME, listener);
 }

@@ -5,6 +5,7 @@ import { assetUrl } from "../utils/api";
 import { toast } from "react-toastify";
 import SelectedFileChip from "./SelectedFileChip";
 import { fileNameFromPath } from "../utils/format";
+import { publishInstituteStatus } from "../utils/profileCompletion";
 
 const PersonalInfo = forwardRef(function PersonalInfo(
   { userId: userIdProp, sectionId = "profile-personal" },
@@ -98,6 +99,8 @@ const PersonalInfo = forwardRef(function PersonalInfo(
           approval_letter_url: data.approval_letter || "",
         }));
 
+        publishInstituteStatus(Number(data.institute_id) > 0);
+
         // Already-stored documents come back as a chip too, so refreshing the
         // page keeps showing what is on the server.
         setLetterDocs({
@@ -170,6 +173,10 @@ const PersonalInfo = forwardRef(function PersonalInfo(
 
       return next;
     });
+
+    if (name === "has_institute") {
+      publishInstituteStatus(String(value) === "1");
+    }
 
     if (
       name === "has_supervisor" ||
@@ -631,7 +638,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
       <div className="grid md:grid-cols-2 gap-6">
 
         <div>
-          <label className="field-label">Title</label>
+          <label className="field-label">Title <span className="text-red-500">*</span></label>
           <select
             name="title"
             value={formData.title}
@@ -647,7 +654,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
         </div>
 
         <div>
-          <label className="field-label">Name with Initials</label>
+          <label className="field-label">Name with Initials <span className="text-red-500">*</span></label>
           <input
             type="text"
             name="initials"
@@ -660,7 +667,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
         </div>
 
         <div>
-          <label className="field-label">Full Name</label>
+          <label className="field-label">Full Name <span className="text-red-500">*</span></label>
           <input
             type="text"
             name="firstName"
@@ -672,7 +679,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
         </div>
 
         <div>
-          <label className="field-label">NIC / Passport Number</label>
+          <label className="field-label">NIC / Passport Number <span className="text-red-500">*</span></label>
           <input
             type="text"
             name="nic"
@@ -686,7 +693,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
         </div>
 
         <div>
-          <label className="field-label">Gender</label>
+          <label className="field-label">Gender <span className="text-red-500">*</span></label>
           <select
             name="gender"
             value={formData.gender}
@@ -702,7 +709,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
 
 
         <div>
-          <label className="field-label">Address</label>
+          <label className="field-label">Address <span className="text-red-500">*</span></label>
           <input
             type="text"
             name="address"
@@ -715,7 +722,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
         </div>
 
         <div>
-          <label className="field-label">District</label>
+          <label className="field-label">District <span className="text-red-500">*</span></label>
           <select
             name="district"
             value={formData.district}
@@ -754,7 +761,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
 
         {/* Mobile Phone */}
         <div>
-          <label className="field-label">Mobile Phone</label>
+          <label className="field-label">Mobile Phone <span className="text-red-500">*</span></label>
           <input
             type="text"
             name="mobileNumber"
@@ -783,7 +790,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
 
         {/* Email - Disabled */}
         <div>
-          <label className="field-label">Email</label>
+          <label className="field-label">Email <span className="text-red-500">*</span></label>
           <input
             type="email"
             name="email"
@@ -831,7 +838,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
         {String(formData.has_institute) === "1" && (
           <>
             <div>
-              <label className="field-label">Institute Name</label>
+              <label className="field-label">Institute Name <span className="text-red-500">*</span></label>
               <div className="relative">
                 <input
                   type="text"
@@ -866,7 +873,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
 
             {/* Designation */}
             <div>
-              <label className="field-label">Designation</label>
+              <label className="field-label">Designation <span className="text-red-500">*</span></label>
               <input
                 type="text"
                 name="designation"
@@ -974,7 +981,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
             {String(formData.has_supervisor) === "1" && (
               <>
                 <div>
-                  <label className="field-label">Supervisor Name</label>
+                  <label className="field-label">Supervisor Name <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     name="supervisor_name"
@@ -987,7 +994,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
                 </div>
 
                 <div>
-                  <label className="field-label">Supervisor Designation</label>
+                  <label className="field-label">Supervisor Designation <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     name="supervisor_Designation"
@@ -1000,7 +1007,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
                 </div>
 
                 <div>
-                  <label className="field-label">Supervisor Email</label>
+                  <label className="field-label">Supervisor Email <span className="text-red-500">*</span></label>
                   <input
                     type="email"
                     name="supervisor_Email"
@@ -1014,7 +1021,7 @@ const PersonalInfo = forwardRef(function PersonalInfo(
 
                 <div>
                   <label className="field-label">
-                    Supervisor Contact Number
+                    Supervisor Contact Number <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
